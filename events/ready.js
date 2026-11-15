@@ -14,15 +14,6 @@ export async function execute(client) {
   console.log('[READY] Online as: ' + client.user.tag);
   console.log('[READY] Serving ' + client.guilds.cache.size + ' guild(s)');
 
-  try {
-    client.user.setPresence({
-      activities: [{ name: ' سيرفر السيسي  |  Elsisy Leave System', type: ActivityType.Watching }],
-      status: 'online',
-    });
-  } catch (err) {
-    console.error('[READY] Presence:', err.message);
-  }
-
   // Register commands automatically on every startup.
   try {
     const commands = [...client.commands.values()].map(cmd => cmd.data.toJSON());
