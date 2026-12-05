@@ -114,10 +114,13 @@ export function applyExtended(embed, officerTag, newEndDate) {
   return EmbedBuilder.from(embed).setColor(COLORS.EXTENDED).setFields(fields);
 }
 
-export function applyCancelled(embed, officerTag) {
+export function applyCancelled(embed, officerTag, cancellationReason) {
   const fields = patchStatus(embed.fields ?? [], STATUS.CANCELLED);
   if (!fields.some(f => f.name.includes('Cancelled by') || f.name.includes('ألغي'))) {
     fields.push({ name: '🚫  ألغي بواسطة  |  Cancelled by', value: '**' + officerTag + '**', inline: false });
+  }
+  if (cancellationReason && !fields.some(f => f.name.includes('Cancellation Reason') || f.name.includes('سبب الإلغاء'))) {
+    fields.push({ name: '📝  سبب الإلغاء  |  Cancellation Reason', value: String(cancellationReason).slice(0, 1024), inline: false });
   }
   return EmbedBuilder.from(embed).setColor(COLORS.CANCELLED).setFields(fields);
 }
@@ -173,9 +176,11 @@ export function buildExtendedUserPanel(embed, newEndDate) {
     .setTitle('🔄  تم تمديد أجازتك  |  Your Leave Was Extended');
 }
 
-export function buildCancelledUserPanel(embed) {
-  return EmbedBuilder.from(embed).setColor(COLORS.CANCELLED)
+export function buildCancelledUserPanel(embed, cancellationReason) {
+  const panel = EmbedBuilder.from(embed).setColor(COLORS.CANCELLED)
     .setTitle('🚫  تم إلغاء أجازتك  |  Your Leave Was Cancelled');
+  if (cancellationReason) panel.addFields({ name: '📝  سبب الإلغاء  |  Cancellation Reason', value: String(cancellationReason).slice(0, 1024), inline: false });
+  return panel;
 }
 
 // ─── Log embeds ───────────────────────────────────────────────
@@ -245,13 +250,14 @@ export function buildExtendedLog({ name, oldEndDate, newEndDate, decidedBy }) {
     .setTimestamp();
 }
 
-export function buildCancelledLog({ name, decidedBy }) {
+export function buildCancelledLog({ name, decidedBy, cancellationReason }) {
   return new EmbedBuilder()
     .setTitle('🚫  سجل إلغاء  |  Cancellation Log')
     .setColor(COLORS.CANCELLED)
     .addFields(
       { name: '👤  الاسم  |  Name',                 value: '`' + name      + '`', inline: true  },
       { name: '🚫  ألغي بواسطة  |  Cancelled by',  value: '**' + decidedBy + '**', inline: false },
+      ...(cancellationReason ? [{ name: '📝  سبب الإلغاء  |  Cancellation Reason', value: String(cancellationReason).slice(0, 1024), inline: false }] : []),
     )
     .setFooter({ text: FOOTER + '  •  سجل القرارات' })
     .setTimestamp();
