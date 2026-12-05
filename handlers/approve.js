@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 // handlers/approve.js – approve daily and hourly vacations
 // ============================================================
@@ -17,21 +18,21 @@ const inProgress = new Set();
 export async function handleApprove(interaction) {
   const { member, message, guild } = interaction;
   if (!isApprover(member)) {
-    await interaction.reply({ content: '🚫 ليس لديك صلاحية للموافقة. | Not authorized.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('🚫 ليس لديك صلاحية للموافقة. | Not authorized.')], flags: 64 }).catch(() => {});
     return;
   }
   const originalEmbed = message.embeds[0];
   if (!originalEmbed) {
-    await interaction.reply({ content: '❌ Embed not found.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('❌ Embed not found.')], flags: 64 }).catch(() => {});
     return;
   }
   const statusField = originalEmbed.fields?.find(f => f.name.includes('الحالة') || f.name.includes('Status'));
   if (statusField && !statusField.value.includes('Pending') && !statusField.value.includes('قيد')) {
-    await interaction.reply({ content: '⚠️ هذا الطلب تمت معالجته بالفعل. | Already processed.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('⚠️ هذا الطلب تمت معالجته بالفعل. | Already processed.')], flags: 64 }).catch(() => {});
     return;
   }
   if (inProgress.has(message.id)) {
-    await interaction.reply({ content: '⏳ جاري المعالجة... | Already being processed.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('⏳ جاري المعالجة... | Already being processed.')], flags: 64 }).catch(() => {});
     return;
   }
   inProgress.add(message.id);
@@ -42,7 +43,7 @@ export async function handleApprove(interaction) {
     const officerTag = '<@' + member.user.id + '>';
     const ownerId = extractUserId(originalEmbed);
     if (!isValidSnowflake(ownerId)) {
-      await interaction.followUp({ content: '❌ Could not identify request owner. Contact admin.', flags: 64 }).catch(() => {});
+      await interaction.followUp({ embeds: [buildNoticeEmbed('❌ Could not identify request owner. Contact admin.')], flags: 64 }).catch(() => {});
       return;
     }
     const hourly = originalEmbed.fields?.some(f => f.name.includes('Vacation Duration'));
@@ -57,7 +58,7 @@ export async function handleApprove(interaction) {
       : fieldValue(originalEmbed, 'Reason');
 
     if (getVacation(ownerId)) {
-      await interaction.followUp({ content: '⚠️ العضو لديه أجازة نشطة بالفعل. ألغِ الأجازة الحالية أولاً. | This member already has an active vacation.', flags: 64 }).catch(() => {});
+      await interaction.followUp({ embeds: [buildNoticeEmbed('⚠️ العضو لديه أجازة نشطة بالفعل. ألغِ الأجازة الحالية أولاً. | This member already has an active vacation.')], flags: 64 }).catch(() => {});
       return;
     }
 
@@ -66,7 +67,7 @@ export async function handleApprove(interaction) {
       const rawDuration = fieldValue(originalEmbed, 'Vacation Duration');
       durationMinutes = parseHourlyDuration(rawDuration);
       if (!durationMinutes) {
-        await interaction.followUp({ content: '❌ مدة الأجازة الموجودة في الطلب غير صالحة؛ لم يتم اعتماد الطلب.', flags: 64 }).catch(() => {});
+        await interaction.followUp({ embeds: [buildNoticeEmbed('❌ مدة الأجازة الموجودة في الطلب غير صالحة؛ لم يتم اعتماد الطلب.')], flags: 64 }).catch(() => {});
         return;
       }
       startDate = cairoTodayString();
@@ -77,7 +78,7 @@ export async function handleApprove(interaction) {
       endDate = fieldValue(originalEmbed, 'تاريخ الانتهاء') !== '—'
         ? fieldValue(originalEmbed, 'تاريخ الانتهاء') : fieldValue(originalEmbed, 'End Date');
       if (!validateDateRange(startDate, endDate)) {
-        await interaction.followUp({ content: '❌ نطاق التواريخ غير صالح؛ لم يتم اعتماد الطلب.', flags: 64 }).catch(() => {});
+        await interaction.followUp({ embeds: [buildNoticeEmbed('❌ نطاق التواريخ غير صالح؛ لم يتم اعتماد الطلب.')], flags: 64 }).catch(() => {});
         return;
       }
     }
@@ -87,11 +88,11 @@ export async function handleApprove(interaction) {
     const weeklyUsage = consumeWeeklyVacation(ownerId);
     if (!weeklyUsage.allowed) {
       await interaction.followUp({
-        content: '⛔ **وصلت للحد الأقصى من الأجازات.**\n' +
+        embeds: [buildNoticeEmbed('⛔ **وصلت للحد الأقصى من الأجازات.**\n' +
           'مسموح لك بـ **3 أجازات فقط خلال 7 أيام**. هيتجدد رصيدك <t:' +
           Math.floor(weeklyUsage.resetAt / 1000) + ':R>.\n' +
           '⛔ You have reached the limit of 3 approved vacations per 7 days. Your allowance resets <t:' +
-          Math.floor(weeklyUsage.resetAt / 1000) + ':R>.',
+          Math.floor(weeklyUsage.resetAt / 1000) + ':R>.')],
         flags: 64,
       }).catch(() => {});
       return;
@@ -155,10 +156,10 @@ export async function handleApprove(interaction) {
     } catch (err) { console.warn('[approve] DM:', err.message); }
 
     await interaction.followUp({
-      content: '✅ تمت الموافقة.\n👤 <@' + ownerId + '>\n' +
+      embeds: [buildNoticeEmbed('✅ تمت الموافقة.\n👤 <@' + ownerId + '>\n' +
         (hourly ? '⏱️ ' + formatDuration(durationMinutes) : '📅 ' + startDate + ' ← ' + endDate) +
         '\n' + '📊 الأجازات المستخدمة: ' + weeklyUsage.count + '/3 خلال الفترة الحالية.' + '\n' +
-        (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
+        (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'))],
       flags: 64,
     }).catch(() => {});
 
