@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from './noticeEmbed.js';
 // ============================================================
 // config/reminderMap.js
 // Reminder + automatic vacation expiration.
@@ -129,45 +130,11 @@ export function cancelReminder(requestMsgId) {
 async function fireReminder({ ownerId, endDateStr, client, requestChannelId }) {
   try {
     const user = await client.users.fetch(ownerId);
-    await user.send('⏰ **أجازتك هتنتهي قريب!**\n📅 تاريخ الانتهاء: ' + endDateStr + '\n\n⏰ **Your vacation is about to end!**\n📅 End date: ' + endDateStr);
+    await user.send({ embeds: [buildNoticeEmbed('⏰ **أجازتك هتنتهي قريب!**\n📅 تاريخ الانتهاء: ' + endDateStr + '\n\n⏰ **Your vacation is about to end!**\n📅 End date: ' + endDateStr);
   } catch (err) { console.warn('[reminder] DM:', err.message); }
 
   try {
     const ch = await client.channels.fetch(requestChannelId || process.env.REQUESTS_CHANNEL_ID);
-    if (ch?.isTextBased()) await ch.send('⏰ <@' + ownerId + '>\n**الأجازة قاربت على الانتهاء  |  Vacation ending soon**\n📅 ' + endDateStr);
-  } catch (err) { console.warn('[reminder] channel notification:', err.message); }
-}
-
-export async function fireVacationEnd({ ownerId, client, requestMsgId, guildId, requestChannelId, panelMsgId, panelChannelId }) {
-  console.log('[expiry] Vacation expired for ' + ownerId);
-
-  // Update the actual leave request embed first, if possible.
-  try {
-    const requestChannel = await client.channels.fetch(requestChannelId || process.env.REQUESTS_CHANNEL_ID);
-    await updateExpiredMessage(requestChannel, requestMsgId, false);
-  } catch (err) { console.warn('[expiry] Request message:', err.message); }
-
-  // Optional support for a separate user panel if one exists.
-  if (panelMsgId && panelChannelId) {
-    try {
-      const panelChannel = await client.channels.fetch(panelChannelId);
-      await updateExpiredMessage(panelChannel, panelMsgId, true);
-    } catch (err) { console.warn('[expiry] User panel:', err.message); }
-  }
-
-  removeVacation(ownerId);
-
-  // Remove vacation role only from the source/system guild.
-  try {
-    const sourceGuild = await client.guilds.fetch(guildId || process.env.GUILD_ID);
-    const member = await sourceGuild.members.fetch(ownerId);
-    if (member.roles.cache.has(process.env.VACATION_ROLE_ID)) {
-      await member.roles.remove(process.env.VACATION_ROLE_ID);
-    }
-  } catch (err) { console.warn('[expiry] Role removal:', err.message); }
-
-  try {
-    const user = await client.users.fetch(ownerId);
-    await user.send('🔔 **انتهت أجازتك. يرجى العودة للعمل.**\n\n🔔 **Your vacation has ended. Please return to duty.**');
+    if (ch?.isTextBased()) await ch.send({ content: '<@' + ownerId + '>', allowedMentions: { users: [ownerId] }, embeds: [buildNoticeEmbed('⏰ **الأجازة قاربت على الانتهاء  |  Vacation ending soon**\n📅 ' + endDateStr)] })] });
   } catch (err) { console.warn('[expiry] End DM:', err.message); }
 }
