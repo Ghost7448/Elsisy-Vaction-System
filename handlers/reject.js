@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  handlers/reject.js  –  Opens the rejection-reason modal
 // ============================================================
@@ -11,7 +12,7 @@ export async function handleReject(interaction) {
   // ── Permission check ─────────────────────────────────────────
   if (!isApprover(member)) {
     await interaction.reply({
-      content: '🚫 **ليس لديك صلاحية لرفض الطلبات.**\n|  You are not allowed to reject requests.',
+      embeds: [buildNoticeEmbed('🚫 **ليس لديك صلاحية لرفض الطلبات.**\n|  You are not allowed to reject requests.')],
       flags: 64,
     }).catch(() => {});
     return;
@@ -25,7 +26,7 @@ export async function handleReject(interaction) {
     );
     if (statusField && !statusField.value.includes('Pending') && !statusField.value.includes('قيد')) {
       await interaction.reply({
-        content: '⚠️ هذا الطلب تمت معالجته بالفعل.  |  This request has already been processed.',
+        embeds: [buildNoticeEmbed('⚠️ هذا الطلب تمت معالجته بالفعل.  |  This request has already been processed.')],
         flags: 64,
       }).catch(() => {});
       return;
