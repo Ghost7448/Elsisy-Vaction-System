@@ -66,7 +66,7 @@ export function parseHourlyDuration(raw) {
   const words = s.replace(/[ًٌٍَُِّْ]/g, '');
   let minutes = null;
 
-  const arabicRaw = raw.trim().toLowerCase().replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+  const arabicRaw = raw.trim().toLowerCase().replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
   const namedDurations = {
     'an hour': 60, 'one hour': 60, 'one hr': 60,
     'two hours': 120, 'two hrs': 120,
