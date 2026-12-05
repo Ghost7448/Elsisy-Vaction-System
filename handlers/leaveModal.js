@@ -18,7 +18,7 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
       durationMinutes = parseHourlyDuration(rawDuration);
       if (!durationMinutes) {
         await interaction.editReply({
-          content: '❌ مدة الأجازة غير مفهومة أو خارج الحد المسموح. اكتب مدة من دقيقة إلى 5 ساعات. أمثلة: ساعة، ساعتين، ساعة ونص، 1:20، 1:30، 2.5، 3 ساعات، 4، 5، 90 دقيقة.\n| Invalid duration. Use a duration from 1 minute to 5 hours.',
+          content: '❌ مدة الأجازة غير مفهومة أو خارج الحد المسموح. اكتب مدة من دقيقة إلى 23 ساعة. أمثلة: ساعة، ساعتين، ساعة ونص، 1:20، 1:30، 2.5، 3 ساعات، 4، 5، 10، 12، 23 ساعة، 90 دقيقة، 23:00.\n| Invalid duration. Use a duration from 1 minute to 23 hours.',
         }).catch(() => {});
         return;
       }
