@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  commands/vacationList.js  –  /leave-list
 // ============================================================
@@ -15,6 +16,6 @@ export async function execute(interaction) {
     await interaction.reply({ embeds: [buildVacationListEmbed(getAllVacations())], flags: 64 });
   } catch (err) {
     console.error('[leave-list]', err.message);
-    await interaction.reply({ content: '❌ Error fetching leave list.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('❌ Error fetching leave list.')], flags: 64 }).catch(() => {});
   }
 }
