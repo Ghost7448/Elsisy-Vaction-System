@@ -10,6 +10,13 @@ export async function handleExtendLeave(interaction) {
   const { member, message } = interaction;
 
   const embed   = message.embeds[0];
+  if (embed?.fields?.some(f => f.name.includes('Vacation Duration'))) {
+    await interaction.reply({
+      content: '⚠️ لا يمكن تمديد الأجازة بالساعات من خلال نظام التمديد اليومي. | Hourly vacations cannot be extended using the daily extension form.',
+      flags: 64,
+    }).catch(() => {});
+    return;
+  }
   const ownerId = embed ? extractUserId(embed) : null;
 
   const isOwner   = ownerId && member.user.id === ownerId;
