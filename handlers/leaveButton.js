@@ -1,13 +1,11 @@
-// ============================================================
-//  handlers/leaveButton.js  –  Opens the leave modal
-// ============================================================
-
-import { buildLeaveModal } from '../config/components.js';
-
+// Opens the leave type selector.
+import { buildLeaveTypeButtons } from '../config/components.js';
 export async function handleLeaveButton(interaction) {
   try {
-    await interaction.showModal(buildLeaveModal());
-  } catch (err) {
-    console.error('[leaveButton] Error:', err.message);
-  }
+    await interaction.reply({
+      content: 'اختار نوع الأجازة | Choose vacation type:',
+      components: [buildLeaveTypeButtons()],
+      flags: 64,
+    });
+  } catch (err) { console.error('[leaveButton] Error:', err.message); }
 }
