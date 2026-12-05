@@ -122,7 +122,7 @@ export function parseHourlyDuration(raw) {
     }
   }
 
-  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 300) return null;
+  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1380) return null;
   return minutes;
 }
 
