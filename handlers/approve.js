@@ -46,6 +46,16 @@ export async function handleApprove(interaction) {
       await interaction.followUp({ embeds: [buildNoticeEmbed('❌ Could not identify request owner. Contact admin.')], flags: 64 }).catch(() => {});
       return;
     }
+
+    // A requester must never approve their own vacation, even if they have
+    // an approver role.
+    if (interaction.user.id === ownerId) {
+      await interaction.followUp({
+        embeds: [buildNoticeEmbed('🚫 مينفعش توافق على طلب الأجازة بتاعك. لازم مسؤول تاني يوافق عليه.\\nYou cannot approve your own vacation request. Another approver must review it.')],
+        flags: 64,
+      }).catch(() => {});
+      return;
+    }
     const hourly = originalEmbed.fields?.some(f => f.name.includes('Vacation Duration'));
     const name = fieldValue(originalEmbed, 'الاسم') !== '—'
       ? fieldValue(originalEmbed, 'الاسم')
