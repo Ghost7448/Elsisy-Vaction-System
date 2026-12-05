@@ -5,7 +5,7 @@ import { buildNoticeEmbed } from './noticeEmbed.js';
 // ============================================================
 
 import { cairoEndOfDay, parseDDMMYYYY, isValidSnowflake } from './constants.js';
-import { removeVacation } from './vacationStore.js';
+import { removeVacation, getVacation } from './vacationStore.js';
 import { applyExpired, buildExpiredUserPanel } from './embeds.js';
 
 const MAX_TIMEOUT_MS = 2147483647;
@@ -32,9 +32,17 @@ async function updateExpiredMessage(channel, messageId, isUserPanel = false) {
     const message = await channel.messages.fetch(messageId);
     if (!message.embeds?.[0]) return false;
 
-    // IMPORTANT: only edit when BOTH management buttons still exist.
-    if (!hasManageButtons(message)) {
-      console.log('[expiry] Skipped edit for ' + messageId + ' — extend/cancel buttons are not both present.');
+    // Never overwrite a vacation that was cancelled or rejected.
+    const statusField = message.embeds[0].fields?.find(
+      field => field.name.includes('الحالة') || field.name.includes('Status')
+    );
+    if (statusField && (
+      statusField.value.includes('Cancelled') ||
+      statusField.value.includes('ملغي') ||
+      statusField.value.includes('Rejected') ||
+      statusField.value.includes('مرفوض')
+    )) {
+      console.log('[expiry] Skipped cancelled/rejected message ' + messageId + '.');
       return false;
     }
 
@@ -140,6 +148,14 @@ async function fireReminder({ ownerId, endDateStr, client, requestChannelId }) {
 }
 
 export async function fireVacationEnd({ ownerId, client, requestMsgId, guildId, requestChannelId, panelMsgId, panelChannelId }) {
+  // A cancelled vacation is removed from the active store. This guard also
+  // prevents a stale timer from expiring a newer vacation for the same user.
+  const activeVacation = getVacation(ownerId);
+  if (!activeVacation || activeVacation.requestMsgId !== requestMsgId) {
+    console.log('[expiry] Ignored stale/cancelled expiration for ' + ownerId + '.');
+    return false;
+  }
+
   console.log('[expiry] Vacation expired for ' + ownerId);
 
   try {
