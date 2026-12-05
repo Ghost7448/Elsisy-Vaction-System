@@ -14,12 +14,16 @@ const DATA_FILE = join(DATA_DIR, 'vacations.json');
 if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
 
 const active = new Map();
+const weeklyUsage = new Map();
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const WEEKLY_VACATION_LIMIT = 3;
 const stats = { submitted: 0, approved: 0, rejected: 0 };
 
 function persist() {
   try {
     writeFileSync(DATA_FILE, JSON.stringify({
       active: Object.fromEntries(active),
+      weeklyUsage: Object.fromEntries(weeklyUsage),
       stats,
     }, null, 2), 'utf8');
   } catch (err) {
@@ -33,6 +37,15 @@ function load() {
     const raw = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
     if (raw?.active && typeof raw.active === 'object') {
       for (const [ownerId, entry] of Object.entries(raw.active)) active.set(ownerId, entry);
+    }
+    if (raw?.weeklyUsage && typeof raw.weeklyUsage === 'object') {
+      for (const [ownerId, usage] of Object.entries(raw.weeklyUsage)) {
+        const firstApprovedAt = Number(usage?.firstApprovedAt);
+        const count = Number(usage?.count);
+        if (Number.isFinite(firstApprovedAt) && Number.isFinite(count) && count > 0) {
+          weeklyUsage.set(ownerId, { firstApprovedAt, count });
+        }
+      }
     }
     if (raw?.stats && typeof raw.stats === 'object') {
       stats.submitted = Number(raw.stats.submitted) || 0;
@@ -59,6 +72,38 @@ export function removeVacation(ownerId) {
 
 export function getVacation(ownerId) {
   return active.get(ownerId) ?? null;
+}
+
+// Counts approved daily and hourly vacations in a 7-day window anchored
+// to the user's first approved vacation. The operation is synchronous so
+// two approvals cannot both pass the limit in the same process.
+export function consumeWeeklyVacation(ownerId) {
+  const now = Date.now();
+  let usage = weeklyUsage.get(ownerId);
+
+  if (!usage || now - usage.firstApprovedAt >= WEEK_MS || now < usage.firstApprovedAt) {
+    usage = { firstApprovedAt: now, count: 0 };
+  }
+
+  if (usage.count >= WEEKLY_VACATION_LIMIT) {
+    return {
+      allowed: false,
+      count: usage.count,
+      limit: WEEKLY_VACATION_LIMIT,
+      resetAt: usage.firstApprovedAt + WEEK_MS,
+    };
+  }
+
+  usage.count += 1;
+  weeklyUsage.set(ownerId, usage);
+  persist();
+
+  return {
+    allowed: true,
+    count: usage.count,
+    limit: WEEKLY_VACATION_LIMIT,
+    resetAt: usage.firstApprovedAt + WEEK_MS,
+  };
 }
 
 export function updateEndDate(ownerId, newEndDate) {
