@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // Central interaction router.
 import { Events } from 'discord.js';
 import { CUSTOM_IDS } from '../config/constants.js';
@@ -40,7 +41,7 @@ export async function execute(interaction, client) {
     }
   } catch (err) {
     console.error('[interactionCreate] Error:', err.message, err.stack);
-    const msg = { content: '❌ حدث خطأ غير متوقع. | An unexpected error occurred.', flags: 64 };
+    const msg = { embeds: [buildNoticeEmbed('❌ حدث خطأ غير متوقع. | An unexpected error occurred.')], flags: 64 };
     try { if (interaction.replied || interaction.deferred) await interaction.followUp(msg); else await interaction.reply(msg); } catch {}
   }
 }
