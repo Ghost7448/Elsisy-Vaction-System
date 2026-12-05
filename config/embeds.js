@@ -244,10 +244,15 @@ export function buildVacationListEmbed(vacations) {
   if (vacations.length === 0) {
     embed.setDescription('✅ لا يوجد منتسبون في أجازة حالياً.\n✅ No staff currently on leave.');
   } else {
-    const lines = vacations.map((v, i) =>
-      (i + 1) + '. 🪪 **' + v.badge + '**  ' + v.name + '\n' +
-      '   📅 حتى  |  Until: `' + v.endDate + '`'
-    );
+    const lines = vacations.map((v, i) => {
+      if (v.leaveType === 'hourly') {
+        const remaining = Math.max(0, Math.ceil((Number(v.endAt) - Date.now()) / 60000));
+        return (i + 1) + '. 🪪 **' + v.badge + '**  ' + (v.name || v.badge || '—') + '\n' +
+          '   ⏱️ Hourly Vacation | متبقي: `' + remaining + ' دقيقة`';
+      }
+      return (i + 1) + '. 🪪 **' + v.badge + '**  ' + v.name + '\n' +
+        '   📅 حتى | Until: `' + v.endDate + '`';
+    });
     embed.setDescription(lines.join('\n\n'));
     embed.setFooter({ text: 'إجمالي  |  Total: ' + vacations.length + ' منتسب  |  staff member(s)' });
   }
