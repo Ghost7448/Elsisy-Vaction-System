@@ -134,31 +134,76 @@ export function formatDuration(minutes) {
   return h + ' ساعة و ' + m + ' دقيقة';
 }
 
-export function parseDate(raw) {
-  if (!raw) return '';
-  const trimmed = raw.trim();
-  try {
-    let day, month, year;
-    if (/[\/\-\.\s]/.test(trimmed)) {
-      const parts = trimmed.split(/[^0-9]+/).filter(Boolean);
-      if (parts.length < 3) throw new Error('not enough parts');
-      [day, month, year] = parts;
-    } else {
-      const digits = trimmed.replace(/\D/g, '');
-      if (digits.length === 6) { day = digits[0]; month = digits[1]; year = digits.slice(2); }
-      else if (digits.length === 7) { day = digits.slice(0,2); month = digits[2]; year = digits.slice(3); }
-      else if (digits.length === 8) { day = digits.slice(0,2); month = digits.slice(2,4); year = digits.slice(4); }
-      else if (digits.length >= 9) { day = digits.slice(0,2); month = digits.slice(2,4); year = digits.slice(digits.length-4); }
-      else return trimmed;
-    }
-    const d = parseInt(day,10), m = parseInt(month,10), y = parseInt(year,10);
-    if (isNaN(d)||isNaN(m)||isNaN(y)||d<1||d>31||m<1||m>12||y<2000||y>2100) return trimmed;
-    const check = new Date(Date.UTC(y,m-1,d));
-    if (check.getUTCDate()!==d||check.getUTCMonth()!==m-1) return trimmed;
-    return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y;
-  } catch { return trimmed; }
-}
+export function parseDate(raw, referenceDate = null) {
+  if (!raw || typeof raw !== 'string') return '';
+  const original = raw.trim();
+  if (!original) return '';
 
+  const clean = original.toLowerCase()
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[إأآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[،]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const months = {
+    jan:1, january:1, يناير:1, feb:2, february:2, فبراير:2,
+    mar:3, march:3, مارس:3, apr:4, april:4, ابريل:4, نيسان:4,
+    may:5, مايو:5, jun:6, june:6, يونيو:6, jul:7, july:7, يوليو:7,
+    aug:8, august:8, اغسطس:8, sep:9, sept:9, september:9, سبتمبر:9,
+    oct:10, october:10, اكتوبر:10, nov:11, november:11, نوفمبر:11,
+    dec:12, december:12, ديسمبر:12,
+  };
+
+  let day, month, year = null;
+  const monthName = Object.keys(months).sort((a, b) => b.length - a.length)
+    .find(name => new RegExp('(^|\\s)' + name + '($|\\s)', 'i').test(clean));
+
+  if (monthName) {
+    month = months[monthName];
+    const nums = clean.match(/\d+/g) || [];
+    if (!nums.length) return original;
+    day = Number(nums[0]);
+    if (nums.length > 1) year = Number(nums[1]);
+  } else {
+    const nums = clean.match(/\d+/g) || [];
+    if (nums.length === 2) {
+      [day, month] = nums.map(Number);
+    } else if (nums.length === 3) {
+      [day, month, year] = nums.map(Number);
+    } else if (nums.length === 1) {
+      const digits = nums[0];
+      if (digits.length === 4) { day = Number(digits.slice(0, 2)); month = Number(digits.slice(2, 4)); }
+      else if (digits.length === 6) { day = Number(digits.slice(0, 2)); month = Number(digits.slice(2, 4)); year = Number('20' + digits.slice(4)); }
+      else if (digits.length === 8) { day = Number(digits.slice(0, 2)); month = Number(digits.slice(2, 4)); year = Number(digits.slice(4)); }
+      else return original;
+    } else return original;
+  }
+
+  if (year !== null && year < 100) year += 2000;
+  if (year === null) {
+    const parts = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Cairo', year: 'numeric' }).formatToParts(new Date());
+    year = Number(parts.find(part => part.type === 'year').value);
+    if (referenceDate) {
+      const ref = parseDDMMYYYY(referenceDate);
+      if (ref && new Date(Date.UTC(year, Number(month) - 1, Number(day))).getTime() < ref.getTime()) {
+        year = ref.getUTCFullYear() + 1;
+      }
+    }
+  }
+
+  day = Number(day);
+  month = Number(month);
+  if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year) ||
+      day < 1 || day > 31 || month < 1 || month > 12 || year < 2000 || year > 2100) return original;
+
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCDate() !== day || check.getUTCMonth() !== month - 1 || check.getUTCFullYear() !== year) return original;
+  return String(day).padStart(2, '0') + '/' + String(month).padStart(2, '0') + '/' + year;
+}
 export function parseDDMMYYYY(formatted) {
   if (!formatted || typeof formatted !== 'string') return null;
   const parts = formatted.split('/');
