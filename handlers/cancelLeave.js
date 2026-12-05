@@ -36,7 +36,7 @@ export async function handleCancelLeave(interaction) {
   }
 
   if (isFinalStatus(embed)) {
-    await interaction.reply({ embeds: [buildNoticeEmbed('⚠️ هذه الأجازة ملغية أو مرفوضة أو منتهية بالفعل.\\n| This vacation is already in a final state.')], flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('⚠️ هذه الأجازة ملغية أو مرفوضة أو منتهية بالفعل.\n| This vacation is already in a final state.')], flags: 64 }).catch(() => {});
     return;
   }
 
@@ -68,7 +68,7 @@ export async function handleCancelModal(interaction) {
 
   try {
     let cancellationReason = interaction.fields.getTextInputValue('cancellation_reason').trim();
-    cancellationReason = cancellationReason.replace(/<@[!&]?\\d+>/g, '[mention]');
+    cancellationReason = cancellationReason.replace(/<@[!&]?\d+>/g, '[mention]');
     if (!cancellationReason) {
       await interaction.editReply({ embeds: [buildNoticeEmbed('❌ لازم تكتب سبب الإلغاء.')] }).catch(() => {});
       return;
@@ -138,8 +138,8 @@ export async function handleCancelModal(interaction) {
       const user = await guild.client.users.fetch(ownerId);
       await user.send({
         embeds: [buildNoticeEmbed(
-          '🚫 **تم إلغاء أجازتك.**\\n📝 **سبب الإلغاء:**\\n' + cancellationReason +
-          '\\n\\n🚫 **Your vacation has been cancelled.**\\n📝 **Cancellation reason:**\\n' + cancellationReason
+          '🚫 **تم إلغاء أجازتك.**\n📝 **سبب الإلغاء:**\n' + cancellationReason +
+          '\n\n🚫 **Your vacation has been cancelled.**\n📝 **Cancellation reason:**\n' + cancellationReason
         )],
       });
       dmSent = true;
@@ -149,8 +149,8 @@ export async function handleCancelModal(interaction) {
 
     await interaction.editReply({
       embeds: [buildNoticeEmbed(
-        '🚫 **تم إلغاء الأجازة.**\\n👤 <@' + ownerId + '>\\n📝 **السبب:** ' + cancellationReason +
-        (dmSent ? '\\n✉️ تم إرسال رسالة للشخص على الخاص.' : '\\n⚠️ تعذر إرسال DM (قد تكون الرسائل الخاصة مغلقة).')
+        '🚫 **تم إلغاء الأجازة.**\n👤 <@' + ownerId + '>\n📝 **السبب:** ' + cancellationReason +
+        (dmSent ? '\n✉️ تم إرسال رسالة للشخص على الخاص.' : '\n⚠️ تعذر إرسال DM (قد تكون الرسائل الخاصة مغلقة).')
       )],
     }).catch(() => {});
 
