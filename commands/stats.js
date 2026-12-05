@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  commands/stats.js  –  /stats
 // ============================================================
@@ -18,6 +19,6 @@ export async function execute(interaction) {
     });
   } catch (err) {
     console.error('[stats]', err.message);
-    await interaction.reply({ content: '❌ Error fetching stats.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('❌ Error fetching stats.')], flags: 64 }).catch(() => {});
   }
 }
