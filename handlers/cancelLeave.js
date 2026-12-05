@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  handlers/cancelLeave.js
 //  SECURITY FIXES:
@@ -25,7 +26,7 @@ export async function handleCancelLeave(interaction) {
 
   // ── Permission check ──────────────────────────────────────────
   if (!isValidSnowflake(ownerId)) {
-    await interaction.reply({ content: '❌ Could not identify vacation owner.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('❌ Could not identify vacation owner.')], flags: 64 }).catch(() => {});
     return;
   }
 
@@ -33,7 +34,7 @@ export async function handleCancelLeave(interaction) {
   const isOfficer = isApprover(member);
 
   if (!isOwner && !isOfficer) {
-    await interaction.reply({ content: '❌ You are not allowed to manage this vacation.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('❌ You are not allowed to manage this vacation.')], flags: 64 }).catch(() => {});
     return;
   }
 
@@ -42,14 +43,14 @@ export async function handleCancelLeave(interaction) {
     const statusField = embed.fields?.find(f => f.name.includes('الحالة') || f.name.includes('Status'));
     if (statusField && (statusField.value.includes('Cancelled') || statusField.value.includes('ملغي') ||
                         statusField.value.includes('Rejected')  || statusField.value.includes('مرفوض'))) {
-      await interaction.reply({ content: '⚠️ هذه الأجازة ملغية أو مرفوضة بالفعل.\n|  This vacation is already cancelled or rejected.', flags: 64 }).catch(() => {});
+      await interaction.reply({ embeds: [buildNoticeEmbed('⚠️ هذه الأجازة ملغية أو مرفوضة بالفعل.\n|  This vacation is already cancelled or rejected.')], flags: 64 }).catch(() => {});
       return;
     }
   }
 
   // ── Race condition guard ──────────────────────────────────────
   if (inProgress.has(message.id)) {
-    await interaction.reply({ content: '⏳ جاري المعالجة...  |  Already being processed.', flags: 64 }).catch(() => {});
+    await interaction.reply({ embeds: [buildNoticeEmbed('⏳ جاري المعالجة...  |  Already being processed.')], flags: 64 }).catch(() => {});
     return;
   }
   inProgress.add(message.id);
@@ -107,7 +108,7 @@ export async function handleCancelLeave(interaction) {
   }
 
   await interaction.followUp({
-    content: '🚫 **تم إلغاء الأجازة.**  |  Vacation cancelled.\n👤 <@' + ownerId + '>',
+    embeds: [buildNoticeEmbed('🚫 **تم إلغاء الأجازة.**  |  Vacation cancelled.\n👤 <@' + ownerId + '>')],
     flags: 64,
   }).catch(() => {});
 
