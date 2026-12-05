@@ -136,5 +136,34 @@ async function fireReminder({ ownerId, endDateStr, client, requestChannelId }) {
   try {
     const ch = await client.channels.fetch(requestChannelId || process.env.REQUESTS_CHANNEL_ID);
     if (ch?.isTextBased()) await ch.send({ content: '<@' + ownerId + '>', allowedMentions: { users: [ownerId] }, embeds: [buildNoticeEmbed('⏰ **الأجازة قاربت على الانتهاء  |  Vacation ending soon**\n📅 ' + endDateStr)] });
+  } catch (err) { console.warn('[reminder] channel notification:', err.message); }
+
+export async function fireVacationEnd({ ownerId, client, requestMsgId, guildId, requestChannelId, panelMsgId, panelChannelId }) {
+  console.log('[expiry] Vacation expired for ' + ownerId);
+
+  try {
+    const requestChannel = await client.channels.fetch(requestChannelId || process.env.REQUESTS_CHANNEL_ID);
+    await updateExpiredMessage(requestChannel, requestMsgId, false);
+  } catch (err) { console.warn('[expiry] Request message:', err.message); }
+
+  if (panelMsgId && panelChannelId) {
+    try {
+      const panelChannel = await client.channels.fetch(panelChannelId);
+      await updateExpiredMessage(panelChannel, panelMsgId, true);
+    } catch (err) { console.warn('[expiry] User panel:', err.message); }
+  }
+
+  removeVacation(ownerId);
+
+  try {
+    const sourceGuild = await client.guilds.fetch(guildId || process.env.GUILD_ID);
+    const member = await sourceGuild.members.fetch(ownerId);
+    if (member.roles.cache.has(process.env.VACATION_ROLE_ID)) await member.roles.remove(process.env.VACATION_ROLE_ID);
+  } catch (err) { console.warn('[expiry] Role removal:', err.message); }
+
+  try {
+    const user = await client.users.fetch(ownerId);
+    await user.send({ embeds: [buildNoticeEmbed('🔔 **انتهت أجازتك. يرجى العودة للعمل.**\\n\\n🔔 **Your vacation has ended. Please return to duty.**')] });
   } catch (err) { console.warn('[expiry] End DM:', err.message); }
+}
 }
