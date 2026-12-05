@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  handlers/extendModal.js
 //  SECURITY FIXES:
@@ -24,7 +25,7 @@ export async function handleExtendModal(interaction) {
   // ── Extract and validate panelMsgId from customId ─────────────
   const panelMsgId = customId.replace(CUSTOM_IDS.EXTEND_MODAL + '_', '');
   if (!isValidSnowflake(panelMsgId)) {
-    await interaction.editReply({ content: '❌ Invalid request ID.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ Invalid request ID.')]}).catch(() => {});
     return;
   }
 
@@ -33,11 +34,11 @@ export async function handleExtendModal(interaction) {
   // ── Read and validate new end date ────────────────────────────
   let rawNewEnd = '';
   try { rawNewEnd = interaction.fields.getTextInputValue('new_end_date').trim(); }
-  catch (err) { await interaction.editReply({ content: '❌ Error reading date.' }).catch(() => {}); return; }
+  catch (err) { await interaction.editReply({ embeds: [buildNoticeEmbed('❌ Error reading date.')]}).catch(() => {}); return; }
 
   const newEndDate = parseDate(rawNewEnd);
   if (!parseDDMMYYYY(newEndDate)) {
-    await interaction.editReply({ content: '❌ تاريخ غير صالح.\n|  Invalid date format. Use DD/MM/YYYY.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ تاريخ غير صالح.\n|  Invalid date format. Use DD/MM/YYYY.')]}).catch(() => {});
     return;
   }
 
@@ -49,13 +50,13 @@ export async function handleExtendModal(interaction) {
   // ── Re-validate permission from panel embed ───────────────────
   const panelEmbed = panelMsg?.embeds[0];
   if (panelEmbed?.fields?.some(f => f.name.includes('Vacation Duration'))) {
-    await interaction.editReply({ content: '⚠️ لا يمكن تمديد الأجازة بالساعات من خلال نموذج التمديد اليومي. | Hourly vacations cannot use the daily extension form.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('⚠️ لا يمكن تمديد الأجازة بالساعات من خلال نموذج التمديد اليومي. | Hourly vacations cannot use the daily extension form.')]}).catch(() => {});
     return;
   }
   const ownerId    = panelEmbed ? extractUserId(panelEmbed) : null;
 
   if (!isValidSnowflake(ownerId)) {
-    await interaction.editReply({ content: '❌ Could not identify vacation owner.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ Could not identify vacation owner.')]}).catch(() => {});
     return;
   }
 
@@ -63,7 +64,7 @@ export async function handleExtendModal(interaction) {
   const isOfficer = isApprover(member);
 
   if (!isOwner && !isOfficer) {
-    await interaction.editReply({ content: '❌ You are not allowed to manage this vacation.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ You are not allowed to manage this vacation.')]}).catch(() => {});
     return;
   }
 
@@ -72,7 +73,7 @@ export async function handleExtendModal(interaction) {
     const statusField = panelEmbed.fields?.find(f => f.name.includes('الحالة') || f.name.includes('Status'));
     if (statusField && (statusField.value.includes('Cancelled') || statusField.value.includes('ملغي') ||
                         statusField.value.includes('Rejected')  || statusField.value.includes('مرفوض'))) {
-      await interaction.editReply({ content: '⚠️ لا يمكن تمديد أجازة ملغية أو مرفوضة.\n|  Cannot extend a cancelled or rejected vacation.' }).catch(() => {});
+      await interaction.editReply({ embeds: [buildNoticeEmbed('⚠️ لا يمكن تمديد أجازة ملغية أو مرفوضة.\n|  Cannot extend a cancelled or rejected vacation.')]}).catch(() => {});
       return;
     }
   }
@@ -85,7 +86,7 @@ export async function handleExtendModal(interaction) {
 
   if (!validateDateRange(currentEndDate, newEndDate)) {
     await interaction.editReply({
-      content: '❌ تاريخ الانتهاء الجديد يجب أن يكون بعد التاريخ الحالي (' + currentEndDate + ').\n|  New end date must be after current end (' + currentEndDate + ').',
+      embeds: [buildNoticeEmbed('❌ تاريخ الانتهاء الجديد يجب أن يكون بعد التاريخ الحالي (' + currentEndDate + ').\n|  New end date must be after current end (' + currentEndDate + ').')],
     }).catch(() => {});
     return;
   }
@@ -132,7 +133,7 @@ export async function handleExtendModal(interaction) {
   }
 
   await interaction.editReply({
-    content: '🔄 **تم التمديد.**\n👤 <@' + ownerId + '>\n📅 ' + currentEndDate + ' → ' + newEndDate,
+    embeds: [buildNoticeEmbed('🔄 **تم التمديد.**\n👤 <@' + ownerId + '>\n📅 ' + currentEndDate + ' → ' + newEndDate)],
   }).catch(() => {});
 
   try {
