@@ -157,7 +157,8 @@ export async function handleApprove(interaction) {
     await interaction.followUp({
       content: '✅ تمت الموافقة.\n👤 <@' + ownerId + '>\n' +
         (hourly ? '⏱️ ' + formatDuration(durationMinutes) : '📅 ' + startDate + ' ← ' + endDate) +
-        '\n' + '📊 الأجازات المستخدمة: ' + weeklyUsage.count + '/3 خلال الفترة الحالية.' +\n        (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
+        '\n' + '📊 الأجازات المستخدمة: ' + weeklyUsage.count + '/3 خلال الفترة الحالية.' + '\n' +
+        (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
       flags: 64,
     }).catch(() => {});
 
