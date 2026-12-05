@@ -48,6 +48,10 @@ export async function handleExtendModal(interaction) {
 
   // ── Re-validate permission from panel embed ───────────────────
   const panelEmbed = panelMsg?.embeds[0];
+  if (panelEmbed?.fields?.some(f => f.name.includes('Vacation Duration'))) {
+    await interaction.editReply({ content: '⚠️ لا يمكن تمديد الأجازة بالساعات من خلال نموذج التمديد اليومي. | Hourly vacations cannot use the daily extension form.' }).catch(() => {});
+    return;
+  }
   const ownerId    = panelEmbed ? extractUserId(panelEmbed) : null;
 
   if (!isValidSnowflake(ownerId)) {
