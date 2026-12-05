@@ -93,7 +93,7 @@ export function parseHourlyDuration(raw) {
     minutes = Math.round(Number(s) * 60);
   } else {
     const minuteMatch = s.match(/^(\d+)\s*(دقيقه|دقائق|min|mins|minute|minutes|m)$/);
-    const hourMinuteMatch = s.match(/^(\\d+)\\s*(?:ساعه|ساعات|ساعة|hour|hours|hr|hrs|h)\\s*(?:(?:و|and)?\\s*(\\d+)\\s*(?:دقيقه|دقائق|min|mins|minute|minutes|m))?$/);
+    const hourMinuteMatch = s.match(/^(\d+)\s*(?:ساعه|ساعات|ساعة|hour|hours|hr|hrs|h)\s*(?:(?:و|and)?\s*(\d+)\s*(?:دقيقه|دقائق|min|mins|minute|minutes|m))?$/);
     const mixedMatch = s.match(/^(\d+)\s*h\s*(\d+)\s*m$/);
     const hourMatch = s.match(/^(\d+)\s*(ساعه|ساعات|ساعة|hour|hours|hr|hrs|h)$/);
     if (minuteMatch) minutes = Number(minuteMatch[1]);
