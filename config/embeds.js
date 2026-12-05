@@ -54,6 +54,22 @@ export function buildRequestEmbed({ badge, name, startDate, endDate, reason, sub
     .setTimestamp();
 }
 
+export function buildHourlyRequestEmbed({ badge, durationMinutes, durationText, reason, submittedBy, userId, avatarUrl }) {
+  return new EmbedBuilder()
+    .setTitle('<:Elsisy:1538886846262812763> طلب أجازة بالساعات | Hourly Vacation Request')
+    .setColor(COLORS.PENDING)
+    .setThumbnail(avatarUrl)
+    .addFields(
+      { name: '<:Kick:1529200674783629433> Kick User', value: '```' + badge + '```', inline: true },
+      { name: '⏱️ Vacation Duration | مدة الأجازة', value: '```' + durationText + '```', inline: true },
+      { name: '🔢 Duration in minutes', value: '`' + durationMinutes + ' minutes`', inline: true },
+      { name: '📝 Reason for Leave | سبب الأجازة', value: '```' + reason + '```', inline: false },
+      { name: '📊 الحالة | Status', value: '**' + STATUS.PENDING + '**', inline: false },
+    )
+    .setFooter({ text: 'مُقدَّم من | Submitted by: ' + submittedBy + ' • ID: ' + userId })
+    .setTimestamp();
+}
+
 // ─── Status mutators ──────────────────────────────────────────
 function patchStatus(fields, newStatus) {
   return fields.map(f =>
