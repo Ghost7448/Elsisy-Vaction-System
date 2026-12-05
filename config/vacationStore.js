@@ -77,6 +77,22 @@ export function getVacation(ownerId) {
 // Counts approved daily and hourly vacations in a 7-day window anchored
 // to the user's first approved vacation. The operation is synchronous so
 // two approvals cannot both pass the limit in the same process.
+// Read-only check used before opening any leave form. Shares the same
+// 7-day window and counter as consumeWeeklyVacation().
+export function getWeeklyVacationStatus(ownerId) {
+  const now = Date.now();
+  const usage = weeklyUsage.get(ownerId);
+  if (!usage || now - usage.firstApprovedAt >= WEEK_MS || now < usage.firstApprovedAt) {
+    return { allowed: true, count: 0, limit: WEEKLY_VACATION_LIMIT, resetAt: null };
+  }
+  return {
+    allowed: usage.count < WEEKLY_VACATION_LIMIT,
+    count: usage.count,
+    limit: WEEKLY_VACATION_LIMIT,
+    resetAt: usage.firstApprovedAt + WEEK_MS,
+  };
+}
+
 export function consumeWeeklyVacation(ownerId) {
   const now = Date.now();
   let usage = weeklyUsage.get(ownerId);
