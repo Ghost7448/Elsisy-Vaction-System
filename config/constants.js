@@ -20,6 +20,7 @@ export const CUSTOM_IDS = {
   EXTEND_LEAVE: 'extend_leave',
   EXTEND_MODAL: 'extend_modal',
   CANCEL_LEAVE: 'cancel_leave',
+  CANCEL_MODAL: 'cancel_modal',
 };
 
 export const STATUS = {
