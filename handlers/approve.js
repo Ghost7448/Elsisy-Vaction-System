@@ -171,6 +171,9 @@ export async function handleApprove(interaction) {
         name, startDate: hourly ? 'وقت الموافقة' : startDate,
         endDate: hourly ? formatDuration(durationMinutes) : endDate,
         reason, decidedBy: officerTag,
+        leaveType: hourly ? 'hourly' : 'daily',
+        durationMinutes: hourly ? durationMinutes : undefined,
+        endAt: hourly ? endAt : undefined,
       })] });
     } catch (err) { console.error('[approve] logs:', err.message); }
   } finally {
