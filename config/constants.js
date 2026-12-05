@@ -1,36 +1,34 @@
 // ============================================================
-//  config/constants.js  –  EMS Leave Management System
+// config/constants.js – EMS Leave Management System
 // ============================================================
 
 export const COLORS = {
-  PENDING:   0xF39C12,  // Orange  – مميز للإسعاف
-  APPROVED:  0x1ABC9C,  // Teal
-  REJECTED:  0xE74C3C,  // Red
-  EXTENDED:  0x3498DB,  // Blue
-  CANCELLED: 0x95A5A6,  // Grey
-  EXPIRED:   0x7F8C8D,  // Dark Grey
-  INFO:      0x1A252F,  // Dark
-  STATS:     0x2980B9,  // Steel Blue
+  PENDING: 0xF39C12, APPROVED: 0x1ABC9C, REJECTED: 0xE74C3C,
+  EXTENDED: 0x3498DB, CANCELLED: 0x95A5A6, EXPIRED: 0x7F8C8D,
+  INFO: 0x1A252F, STATS: 0x2980B9,
 };
 
 export const CUSTOM_IDS = {
-  LEAVE_BUTTON:  'leave_button',
-  LEAVE_MODAL:   'leave_modal',
+  LEAVE_BUTTON: 'leave_button',
+  DAILY_LEAVE_BUTTON: 'daily_leave_button',
+  HOURLY_LEAVE_BUTTON: 'hourly_leave_button',
+  LEAVE_MODAL: 'leave_modal',
+  HOURLY_LEAVE_MODAL: 'hourly_leave_modal',
   APPROVE_LEAVE: 'approve_leave',
-  REJECT_LEAVE:  'reject_leave',
-  REJECT_MODAL:  'reject_modal',
-  EXTEND_LEAVE:  'extend_leave',
-  EXTEND_MODAL:  'extend_modal',
-  CANCEL_LEAVE:  'cancel_leave',
+  REJECT_LEAVE: 'reject_leave',
+  REJECT_MODAL: 'reject_modal',
+  EXTEND_LEAVE: 'extend_leave',
+  EXTEND_MODAL: 'extend_modal',
+  CANCEL_LEAVE: 'cancel_leave',
 };
 
 export const STATUS = {
-  PENDING:   '⏳ قيد المراجعة  |  Pending',
-  APPROVED:  '✅ تمت الموافقة  |  Approved',
-  REJECTED:  '❌ مرفوض  |  Rejected',
-  EXTENDED:  '🔄 تم التمديد  |  Extended',
+  PENDING: '⏳ قيد المراجعة  |  Pending',
+  APPROVED: '✅ تمت الموافقة  |  Approved',
+  REJECTED: '❌ مرفوض  |  Rejected',
+  EXTENDED: '🔄 تم التمديد  |  Extended',
   CANCELLED: '🚫 ملغي  |  Cancelled',
-  EXPIRED:   '⏰ انتهت الأجازة  |  Expired',
+  EXPIRED: '⏰ انتهت الأجازة  |  Expired',
 };
 
 const CAIRO_OFFSET_MS = 2 * 60 * 60 * 1000;
@@ -39,6 +37,74 @@ export function cairoEndOfDay(formatted) {
   const parsed = parseDDMMYYYY(formatted);
   if (!parsed) return null;
   return parsed.getTime() - CAIRO_OFFSET_MS + 86399999;
+}
+
+export function cairoTodayString(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric',
+  }).formatToParts(date);
+  const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+  return p.day + '/' + p.month + '/' + p.year;
+}
+
+// Accepts Arabic/English duration expressions. A plain number means hours.
+// Colon notation is hours:minutes (e.g. 1:20 = 80 minutes).
+export function parseHourlyDuration(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  let s = raw.trim().toLowerCase()
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/٫/g, '.')
+    .replace(/،/g, ' ')
+    .replace(/ـ/g, '')
+    .replace(/[إأآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ً-ٟ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const words = s.replace(/[ًٌٍَُِّْ]/g, '');
+  let minutes = null;
+
+  if (/^(نص ساعه|نصف ساعه|نص ساعة|نصف ساعة)$/.test(raw.trim().toLowerCase().replace(/ة/g,'ه'))) minutes = 30;
+  else if (/^(ساعه ونص|ساعه ونصف|ساعة ونص|ساعة ونصف)$/.test(raw.trim().toLowerCase().replace(/ة/g,'ه'))) minutes = 90;
+  else if (/^(ساعتين ونص|ساعتين ونصف)$/.test(raw.trim().toLowerCase().replace(/ة/g,'ه'))) minutes = 150;
+  else if (/^(تلت ساعات|ثلث ساعات|تلات ساعات|ثلاث ساعات)$/.test(words)) minutes = 180;
+  else if (/^ساعه$/.test(words)) minutes = 60;
+  else if (/^ساعتين$/.test(words)) minutes = 120;
+  else if (/^(دقيقه|دقيقتين)$/.test(words)) minutes = words === 'دقيقتين' ? 2 : 1;
+  else if (/^(\d{1,2})\s*:\s*(\d{1,2})$/.test(s)) {
+    const m = s.match(/^(\d{1,2})\s*:\s*(\d{1,2})$/);
+    const h = Number(m[1]), mm = Number(m[2]);
+    if (mm > 59) return null;
+    minutes = h * 60 + mm;
+  } else if (/^(\d+(?:\.\d+)?)$/.test(s)) {
+    minutes = Math.round(Number(s) * 60);
+  } else {
+    const minuteMatch = s.match(/^(\d+)\s*(دقيقه|دقائق|min|mins|minute|minutes|m)$/);
+    const hourMinuteMatch = s.match(/^(\d+)\s*(?:ساعه|ساعات|ساعة|hour|hours|hr|hrs|h)\s*(?:(\d+)\s*(?:دقيقه|دقائق|min|mins|minute|minutes|m))?$/);
+    const mixedMatch = s.match(/^(\d+)\s*h\s*(\d+)\s*m$/);
+    const hourMatch = s.match(/^(\d+)\s*(ساعه|ساعات|ساعة|hour|hours|hr|hrs|h)$/);
+    if (minuteMatch) minutes = Number(minuteMatch[1]);
+    else if (hourMinuteMatch) minutes = Number(hourMinuteMatch[1]) * 60 + Number(hourMinuteMatch[2] || 0);
+    else if (mixedMatch) minutes = Number(mixedMatch[1]) * 60 + Number(mixedMatch[2]);
+    else if (hourMatch) minutes = Number(hourMatch[1]) * 60;
+    else {
+      const decimalHour = s.match(/^(\d+(?:\.5)?)\s*(ساعه|ساعات|ساعة|hour|hours|hr|hrs)$/);
+      if (decimalHour) minutes = Math.round(Number(decimalHour[1]) * 60);
+    }
+  }
+
+  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 300) return null;
+  return minutes;
+}
+
+export function formatDuration(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return m + ' دقيقة';
+  if (!m) return h + (h === 1 ? ' ساعة' : ' ساعات');
+  return h + ' ساعة و ' + m + ' دقيقة';
 }
 
 export function parseDate(raw) {
@@ -52,20 +118,17 @@ export function parseDate(raw) {
       [day, month, year] = parts;
     } else {
       const digits = trimmed.replace(/\D/g, '');
-      if      (digits.length === 6) { day = digits[0];         month = digits[1];         year = digits.slice(2);               }
-      else if (digits.length === 7) { day = digits.slice(0,2); month = digits[2];         year = digits.slice(3);               }
-      else if (digits.length === 8) { day = digits.slice(0,2); month = digits.slice(2,4); year = digits.slice(4);               }
-      else if (digits.length >= 9)  { day = digits.slice(0,2); month = digits.slice(2,4); year = digits.slice(digits.length-4); }
+      if (digits.length === 6) { day = digits[0]; month = digits[1]; year = digits.slice(2); }
+      else if (digits.length === 7) { day = digits.slice(0,2); month = digits[2]; year = digits.slice(3); }
+      else if (digits.length === 8) { day = digits.slice(0,2); month = digits.slice(2,4); year = digits.slice(4); }
+      else if (digits.length >= 9) { day = digits.slice(0,2); month = digits.slice(2,4); year = digits.slice(digits.length-4); }
       else return trimmed;
     }
-    const d = parseInt(day, 10);
-    const m = parseInt(month, 10);
-    const y = parseInt(year, 10);
-    if (isNaN(d) || isNaN(m) || isNaN(y)) return trimmed;
-    if (d < 1 || d > 31 || m < 1 || m > 12 || y < 2000 || y > 2100) return trimmed;
-    const check = new Date(Date.UTC(y, m - 1, d));
-    if (check.getUTCDate() !== d || check.getUTCMonth() !== m - 1) return trimmed;
-    return String(d).padStart(2,'0') + '/' + String(m).padStart(2,'0') + '/' + y;
+    const d = parseInt(day,10), m = parseInt(month,10), y = parseInt(year,10);
+    if (isNaN(d)||isNaN(m)||isNaN(y)||d<1||d>31||m<1||m>12||y<2000||y>2100) return trimmed;
+    const check = new Date(Date.UTC(y,m-1,d));
+    if (check.getUTCDate()!==d||check.getUTCMonth()!==m-1) return trimmed;
+    return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y;
   } catch { return trimmed; }
 }
 
@@ -73,27 +136,21 @@ export function parseDDMMYYYY(formatted) {
   if (!formatted || typeof formatted !== 'string') return null;
   const parts = formatted.split('/');
   if (parts.length !== 3) return null;
-  const d = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10);
-  const y = parseInt(parts[2], 10);
-  if (isNaN(d) || isNaN(m) || isNaN(y)) return null;
-  if (d < 1 || d > 31 || m < 1 || m > 12 || y < 2000 || y > 2100) return null;
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.getUTCDate() !== d || date.getUTCMonth() !== m - 1) return null;
+  const d = parseInt(parts[0],10), m = parseInt(parts[1],10), y = parseInt(parts[2],10);
+  if (isNaN(d)||isNaN(m)||isNaN(y)||d<1||d>31||m<1||m>12||y<2000||y>2100) return null;
+  const date = new Date(Date.UTC(y,m-1,d));
+  if (date.getUTCDate()!==d||date.getUTCMonth()!==m-1) return null;
   return date;
 }
 
 export function validateDateRange(startStr, endStr) {
-  const s = parseDDMMYYYY(startStr);
-  const e = parseDDMMYYYY(endStr);
-  if (!s || !e) return false;
-  return e.getTime() > s.getTime();
+  const s = parseDDMMYYYY(startStr), e = parseDDMMYYYY(endStr);
+  return !!s && !!e && e.getTime() > s.getTime();
 }
 
 export function extractUserId(embed) {
   if (!embed) return null;
-  const text = embed.footer?.text ?? '';
-  const match = text.match(/\bID:\s*(\d{17,20})\b/);
+  const match = (embed.footer?.text ?? '').match(/\bID:\s*(\d{17,20})\b/);
   return match ? match[1] : null;
 }
 
@@ -108,8 +165,7 @@ export function isApprover(member) {
 export function fieldValue(embed, keyword) {
   if (!embed?.fields) return '—';
   const field = embed.fields.find(f => f.name.includes(keyword));
-  if (!field?.value) return '—';
-  return field.value.replace(/```/g, '').trim() || '—';
+  return field?.value ? field.value.replace(/```/g, '').trim() || '—' : '—';
 }
 
 export function isValidSnowflake(id) {
