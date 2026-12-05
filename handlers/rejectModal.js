@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  handlers/rejectModal.js
 //  SECURITY FIXES:
@@ -24,13 +25,13 @@ export async function handleRejectModal(interaction) {
   // ── Extract and validate messageId ───────────────────────────
   const messageId = customId.replace(CUSTOM_IDS.REJECT_MODAL + '_', '');
   if (!isValidSnowflake(messageId)) {
-    await interaction.editReply({ content: '❌ Invalid request ID.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ Invalid request ID.')]}).catch(() => {});
     return;
   }
 
   // ── Race condition guard ──────────────────────────────────────
   if (inProgress.has(messageId)) {
-    await interaction.editReply({ content: '⏳ جاري المعالجة...  |  Already being processed.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('⏳ جاري المعالجة...  |  Already being processed.')]}).catch(() => {});
     return;
   }
   inProgress.add(messageId);
@@ -39,7 +40,7 @@ export async function handleRejectModal(interaction) {
   try { rejectionReason = interaction.fields.getTextInputValue('rejection_reason').trim(); }
   catch (err) {
     inProgress.delete(messageId);
-    await interaction.editReply({ content: '❌ Error reading reason.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ Error reading reason.')]}).catch(() => {});
     return;
   }
 
@@ -50,14 +51,14 @@ export async function handleRejectModal(interaction) {
   try { targetMsg = await channel.messages.fetch(messageId); }
   catch (err) {
     inProgress.delete(messageId);
-    await interaction.editReply({ content: '❌ Could not find request message.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ Could not find request message.')]}).catch(() => {});
     return;
   }
 
   const originalEmbed = targetMsg.embeds[0];
   if (!originalEmbed) {
     inProgress.delete(messageId);
-    await interaction.editReply({ content: '❌ No embed found.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ No embed found.')]}).catch(() => {});
     return;
   }
 
@@ -65,7 +66,7 @@ export async function handleRejectModal(interaction) {
   const statusField = originalEmbed.fields?.find(f => f.name.includes('الحالة') || f.name.includes('Status'));
   if (statusField && !statusField.value.includes('Pending') && !statusField.value.includes('قيد')) {
     inProgress.delete(messageId);
-    await interaction.editReply({ content: '⚠️ هذا الطلب تمت معالجته بالفعل.  |  Already processed.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('⚠️ هذا الطلب تمت معالجته بالفعل.  |  Already processed.')]}).catch(() => {});
     return;
   }
 
@@ -101,7 +102,7 @@ export async function handleRejectModal(interaction) {
   }
 
   await interaction.editReply({
-    content: '❌ **تم الرفض.**\n👤 ' + (isValidSnowflake(ownerId) ? '<@' + ownerId + '>' : name) + '\n📝 ' + rejectionReason + '\n' + (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
+    embeds: [buildNoticeEmbed('❌ **تم الرفض.**\n👤 ' + (isValidSnowflake(ownerId) ? '<@' + ownerId + '>' : name) + '\n📝 ' + rejectionReason + '\n' + (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'))],
   }).catch(() => {});
 
   try {
