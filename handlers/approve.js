@@ -6,7 +6,7 @@ import { applyApproved, buildApprovedLog } from '../config/embeds.js';
 import { buildApprovedActionButtons } from '../config/components.js';
 import {
   isApprover, extractUserId, fieldValue, isValidSnowflake,
-  validateDateRange, parseHourlyDuration, formatDuration, cairoTodayString,
+  validateDateRange, parseHourlyDuration, formatDuration, cairoTodayString, isSuperAdmin,
 } from '../config/constants.js';
 import { popPending } from '../config/pendingMap.js';
 import { scheduleReminder, scheduleHourlyReminder } from '../config/reminderMap.js';
@@ -49,7 +49,7 @@ export async function handleApprove(interaction) {
 
     // A requester must never approve their own vacation, even if they have
     // an approver role.
-    if (interaction.user.id === ownerId) {
+    if (interaction.user.id === ownerId && !isSuperAdmin(interaction.user.id)) {
       await interaction.followUp({
         embeds: [buildNoticeEmbed('🚫 مينفعش توافق على طلب الأجازة بتاعك. لازم مسؤول تاني يوافق عليه.\\nYou cannot approve your own vacation request. Another approver must review it.')],
         flags: 64,
@@ -95,7 +95,9 @@ export async function handleApprove(interaction) {
 
     // Enforce a maximum of 3 approved vacations per 7-day period.
     // Daily and hourly vacations share the same allowance.
-    const weeklyUsage = consumeWeeklyVacation(ownerId);
+    const weeklyUsage = isSuperAdmin(ownerId)
+      ? { allowed: true }
+      : consumeWeeklyVacation(ownerId);
     if (!weeklyUsage.allowed) {
       await interaction.followUp({
         embeds: [buildNoticeEmbed('⛔ **وصلت للحد الأقصى من الأجازات.**\n' +
