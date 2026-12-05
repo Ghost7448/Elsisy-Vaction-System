@@ -72,6 +72,14 @@ export function parseHourlyDuration(raw) {
   else if (/^(نص ساعه|نصف ساعه)$/.test(arabicRaw)) minutes = 30;
   else if (/^(ساعه ونص|ساعه ونصف)$/.test(arabicRaw)) minutes = 90;
   else if (/^(ساعتين ونص|ساعتين ونصف)$/.test(arabicRaw)) minutes = 150;
+  else if (/^(\\d+)\\s*(?:ساعه|ساعات|hour|hours|hr|hrs|h)?\\s*(?:و|and)?\\s*(?:نص|نصف)$/.test(s)) {
+    const m = s.match(/^(\\d+)\\s*(?:ساعه|ساعات|hour|hours|hr|hrs|h)?\\s*(?:و|and)?\\s*(?:نص|نصف)$/);
+    minutes = Number(m[1]) * 60 + 30;
+  }
+  else if (/^(ساعه|ساعات?)\\s*(?:و|and)?\\s*(\\d+)\\s*(دقيقه|دقائق|min|mins|minute|minutes|m)$/.test(s)) {
+    const m = s.match(/^(ساعه|ساعات?)\\s*(?:و|and)?\\s*(\\d+)\\s*(?:دقيقه|دقائق|min|mins|minute|minutes|m)$/);
+    minutes = 60 + Number(m[2]);
+  }
   else if (/^(تلت ساعات|ثلث ساعات|تلات ساعات|ثلاث ساعات)$/.test(words)) minutes = 180;
   else if (/^ساعه$/.test(words)) minutes = 60;
   else if (/^ساعتين$/.test(words)) minutes = 120;
