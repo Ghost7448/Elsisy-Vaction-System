@@ -128,7 +128,7 @@ export async function handleExtendModal(interaction) {
   if (member.user.id !== ownerId) {
     try {
       const u = await guild.client.users.fetch(ownerId);
-      await u.send('🔄 **تم تمديد أجازتك!**\n📅 تاريخ الانتهاء الجديد: ' + newEndDate + '\n\n🔄 **Your vacation has been extended!**\n📅 New end date: ' + newEndDate);
+      await u.send({ embeds: [buildNoticeEmbed('🔄 **تم تمديد أجازتك!**\n📅 تاريخ الانتهاء الجديد: ' + newEndDate + '\n\n🔄 **Your vacation has been extended!**\n📅 New end date: ' + newEndDate)] });
     } catch (err) { console.warn('[extendModal] DM:', err.message); }
   }
 
