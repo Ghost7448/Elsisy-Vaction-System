@@ -25,7 +25,13 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
     } else {
       name = interaction.fields.getTextInputValue('name').trim();
       startDate = parseDate(interaction.fields.getTextInputValue('start_date').trim());
-      endDate = parseDate(interaction.fields.getTextInputValue('end_date').trim());
+      endDate = parseDate(interaction.fields.getTextInputValue('end_date').trim(), startDate);
+      if (!parseDDMMYYYY(startDate) || !parseDDMMYYYY(endDate) || !validateDateRange(startDate, endDate)) {
+        await interaction.editReply({
+          content: '❌ تاريخ البداية أو النهاية غير صالح، أو تاريخ الانتهاء قبل البداية. اكتب اليوم/الشهر فقط أو اليوم/الشهر/السنة. أمثلة: 20/1، 20-01، 20.01، 20 1، 20/01/2026، ٢٠/١، 20 يناير، Jan 20.\n| Invalid date or date range. Use DD/MM or DD/MM/YYYY.',
+        }).catch(() => {});
+        return;
+      }
     }
   } catch (err) {
     console.error('[leaveModal] read fields:', err.message);
