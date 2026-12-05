@@ -41,7 +41,7 @@ export function buildPanelEmbed() {
 // ─── Leave request embed ──────────────────────────────────────
 export function buildRequestEmbed({ badge, name, startDate, endDate, reason, submittedBy, userId, avatarUrl }) {
   return new EmbedBuilder()
-    .setTitle('<:Elsisy:1538886846262812763>  طلب أجازة جديد  |  New Leave Request')
+    .setTitle('<:Elsisy:1576678829416513788>  طلب أجازة جديد  |  New Leave Request')
     .setColor(COLORS.PENDING)
     .setThumbnail(avatarUrl)
     .addFields(
@@ -58,7 +58,7 @@ export function buildRequestEmbed({ badge, name, startDate, endDate, reason, sub
 
 export function buildHourlyRequestEmbed({ badge, durationMinutes, durationText, reason, submittedBy, userId, avatarUrl }) {
   return new EmbedBuilder()
-    .setTitle('<:Elsisy:1538886846262812763> طلب أجازة بالساعات | Hourly Vacation Request')
+    .setTitle('<:Elsisy:1576678829416513788> طلب أجازة بالساعات | Hourly Vacation Request')
     .setColor(COLORS.PENDING)
     .setThumbnail(avatarUrl)
     .addFields(
