@@ -67,9 +67,25 @@ export function parseHourlyDuration(raw) {
   let minutes = null;
 
   const arabicRaw = raw.trim().toLowerCase().replace(/ة/g, 'ه').replace(/\s+/g, ' ');
-  if (/^(ربع ساعه|ربع ساعة)$/.test(arabicRaw)) minutes = 15;
+  const namedDurations = {
+    'an hour': 60, 'one hour': 60, 'one hr': 60,
+    'two hours': 120, 'two hrs': 120,
+    'three hours': 180, 'four hours': 240, 'five hours': 300,
+    'half an hour': 30, 'one and a half hours': 90,
+    'two and a half hours': 150,
+  };
+  if (Object.prototype.hasOwnProperty.call(namedDurations, s)) minutes = namedDurations[s];
+  else if (/^(ربع ساعه|ربع ساعة)$/.test(arabicRaw)) minutes = 15;
   else if (/^(تلت ساعه|ثلث ساعه)$/.test(arabicRaw)) minutes = 20;
   else if (/^(نص ساعه|نصف ساعه)$/.test(arabicRaw)) minutes = 30;
+  else if (/^ساعه وربع$/.test(arabicRaw)) minutes = 75;
+  else if (/^ساعه الا ربع$/.test(arabicRaw)) minutes = 45;
+  else if (/^ساعه الا عشر$/.test(arabicRaw)) minutes = 50;
+  else if (/^ساعه وثلث$/.test(arabicRaw)) minutes = 80;
+  else if (/^ساعتين وربع$/.test(arabicRaw)) minutes = 135;
+  else if (/^ساعتين الا ربع$/.test(arabicRaw)) minutes = 105;
+  else if (/^ساعتين وثلث$/.test(arabicRaw)) minutes = 140;
+  else if (/^ساعه واحده$/.test(arabicRaw)) minutes = 60;
   else if (/^(ساعه ونص|ساعه ونصف)$/.test(arabicRaw)) minutes = 90;
   else if (/^(ساعتين ونص|ساعتين ونصف)$/.test(arabicRaw)) minutes = 150;
   else if (/^(\d+)\s*(?:ساعه|ساعات|hour|hours|hr|hrs|h)?\s*(?:و|and)?\s*(?:نص|نصف)$/.test(s)) {
