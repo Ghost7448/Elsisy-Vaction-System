@@ -9,7 +9,7 @@ import {
 } from '../config/constants.js';
 import { popPending } from '../config/pendingMap.js';
 import { scheduleReminder, scheduleHourlyReminder } from '../config/reminderMap.js';
-import { addVacation, incApproved, getVacation } from '../config/vacationStore.js';
+import { addVacation, incApproved, getVacation, consumeWeeklyVacation } from '../config/vacationStore.js';
 import { getLogsChannel } from '../config/logger.js';
 
 const inProgress = new Set();
@@ -82,6 +82,21 @@ export async function handleApprove(interaction) {
       }
     }
 
+    // Enforce a maximum of 3 approved vacations per 7-day period.
+    // Daily and hourly vacations share the same allowance.
+    const weeklyUsage = consumeWeeklyVacation(ownerId);
+    if (!weeklyUsage.allowed) {
+      await interaction.followUp({
+        content: '⛔ **وصلت للحد الأقصى من الأجازات.**\n' +
+          'مسموح لك بـ **3 أجازات فقط خلال 7 أيام**. هيتجدد رصيدك <t:' +
+          Math.floor(weeklyUsage.resetAt / 1000) + ':R>.\n' +
+          '⛔ You have reached the limit of 3 approved vacations per 7 days. Your allowance resets <t:' +
+          Math.floor(weeklyUsage.resetAt / 1000) + ':R>.',
+        flags: 64,
+      }).catch(() => {});
+      return;
+    }
+
     await message.edit({
       embeds: [applyApproved(originalEmbed, officerTag)],
       components: [buildApprovedActionButtons()],
@@ -142,7 +157,7 @@ export async function handleApprove(interaction) {
     await interaction.followUp({
       content: '✅ تمت الموافقة.\n👤 <@' + ownerId + '>\n' +
         (hourly ? '⏱️ ' + formatDuration(durationMinutes) : '📅 ' + startDate + ' ← ' + endDate) +
-        '\n' + (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
+        '\n' + '📊 الأجازات المستخدمة: ' + weeklyUsage.count + '/3 خلال الفترة الحالية.' +\n        (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
       flags: 64,
     }).catch(() => {});
 
