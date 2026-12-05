@@ -94,6 +94,30 @@ export function scheduleReminder({ requestMsgId, ownerId, startDateStr, endDateS
   console.log('[reminder] Scheduled expiration for ' + ownerId + ' on ' + endDateStr);
 }
 
+export function scheduleHourlyReminder({ requestMsgId, ownerId, endAt, client, guildId, requestChannelId }) {
+  cancelReminder(requestMsgId);
+  if (!isValidSnowflake(ownerId) || !Number.isFinite(Number(endAt))) return false;
+  const delay = Number(endAt) - Date.now();
+  if (delay <= 0) {
+    const timer = setTimeout(() => {
+      handles.delete(requestMsgId);
+      fireVacationEnd({ ownerId, client, requestMsgId, guildId, requestChannelId });
+    }, 50);
+    safeUnref(timer);
+    handles.set(requestMsgId, { end: timer });
+    return true;
+  }
+  if (delay > MAX_TIMEOUT_MS) return false;
+  const timer = setTimeout(() => {
+    handles.delete(requestMsgId);
+    fireVacationEnd({ ownerId, client, requestMsgId, guildId, requestChannelId });
+  }, delay);
+  safeUnref(timer);
+  handles.set(requestMsgId, { end: timer });
+  console.log('[reminder] Scheduled hourly expiration for ' + ownerId + ' at ' + new Date(Number(endAt)).toISOString());
+  return true;
+}
+
 export function cancelReminder(requestMsgId) {
   const h = handles.get(requestMsgId);
   if (!h) return;
