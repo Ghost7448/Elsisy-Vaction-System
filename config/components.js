@@ -72,3 +72,17 @@ export function buildExtendModal(messageId) {
   return new ModalBuilder().setCustomId(CUSTOM_IDS.EXTEND_MODAL+'_'+messageId).setTitle('🔄 تمديد الأجازة | Extend Leave')
     .addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('new_end_date').setLabel('تاريخ الانتهاء الجديد | New End Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. 20/05/2026 or 20052026').setRequired(true).setMaxLength(20)));
 }
+
+export function buildCancelModal(messageId) {
+  return new ModalBuilder().setCustomId(CUSTOM_IDS.CANCEL_MODAL + '_' + messageId)
+    .setTitle('🚫 سبب إلغاء الأجازة | Cancellation Reason')
+    .addComponents(
+      new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('cancellation_reason')
+          .setLabel('سبب الإلغاء | Reason for Cancellation')
+          .setStyle(TextInputStyle.Paragraph)
+          .setPlaceholder('اكتب سبب إلغاء الأجازة / Explain why this vacation is being cancelled')
+          .setRequired(true).setMaxLength(600)
+      )
+    );
+}
