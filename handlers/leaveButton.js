@@ -8,9 +8,9 @@ export async function replyWeeklyLimitIfReached(interaction) {
 
   const resetTimestamp = Math.floor(status.resetAt / 1000);
   await interaction.reply({
-    embeds: [buildNoticeEmbed('⛔ **وصلت للحد الأقصى من الأجازات.**\\n' +
+    embeds: [buildNoticeEmbed('⛔ **وصلت للحد الأقصى من الأجازات.**\n' +
       'مسموح لك بـ **3 أجازات فقط خلال 7 أيام**. هيتجدد رصيدك <t:' +
-      resetTimestamp + ':R>.\\n' +
+      resetTimestamp + ':R>.\n' +
       '⛔ You have reached the limit of 3 approved vacations per 7 days. Your allowance resets <t:' +
       resetTimestamp + ':R>.')],
     flags: 64,
@@ -20,6 +20,7 @@ export async function replyWeeklyLimitIfReached(interaction) {
 
 export async function handleLeaveButton(interaction) {
   try {
+    if (await replyWeeklyLimitIfReached(interaction)) return;
     await interaction.reply({
       embeds: [buildNoticeEmbed('اختار نوع الأجازة | Choose vacation type:')],
       components: [buildLeaveTypeButtons()],
