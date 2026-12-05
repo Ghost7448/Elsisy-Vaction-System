@@ -179,17 +179,38 @@ export function buildCancelledUserPanel(embed) {
 }
 
 // ─── Log embeds ───────────────────────────────────────────────
-export function buildApprovedLog({ name, startDate, endDate, reason, decidedBy }) {
+export function buildApprovedLog({ name, startDate, endDate, reason, decidedBy, leaveType = 'daily', durationMinutes, endAt }) {
+  const fields = [
+    { name: '👤  الاسم / Kick User', value: '`' + name + '`', inline: true },
+  ];
+
+  if (leaveType === 'hourly') {
+    const approvedAt = endAt && durationMinutes
+      ? Number(endAt) - Number(durationMinutes) * 60000
+      : Date.now();
+    fields.push(
+      { name: '📌  نوع الأجازة | Vacation Type', value: '**Hourly Vacation | أجازة بالساعات**', inline: true },
+      { name: '⏱️  المدة | Duration', value: '`' + (durationMinutes || 0) + ' دقيقة`', inline: true },
+      { name: '🟢  بدأت | Started At', value: '<t:' + Math.floor(approvedAt / 1000) + ':F>', inline: false },
+      { name: '🔴  تنتهي | Ends At', value: endAt ? '<t:' + Math.floor(Number(endAt) / 1000) + ':F>\n(<t:' + Math.floor(Number(endAt) / 1000) + ':R>)' : '`' + endDate + '`', inline: false },
+    );
+  } else {
+    fields.push(
+      { name: '📌  نوع الأجازة | Vacation Type', value: '**Daily Vacation | أجازة يومية**', inline: true },
+      { name: '🗓️  البداية | Start', value: '`' + startDate + '`', inline: true },
+      { name: '🗓️  الانتهاء | End', value: '`' + endDate + '`', inline: true },
+    );
+  }
+
+  fields.push(
+    { name: '📝  السبب | Reason', value: '```' + (reason || '—') + '```', inline: false },
+    { name: '🪪  وافق عليه | Approved by', value: '**' + decidedBy + '**', inline: false },
+  );
+
   return new EmbedBuilder()
-    .setTitle('✅  سجل موافقة  |  Approval Log')
+    .setTitle('✅  سجل موافقة | Approval Log')
     .setColor(COLORS.APPROVED)
-    .addFields(
-      { name: '👤  الاسم  |  Name',               value: '`' + name      + '`', inline: true  },
-      { name: '🗓️  البداية  |  Start',             value: '`' + startDate + '`', inline: true  },
-      { name: '🗓️  الانتهاء  |  End',              value: '`' + endDate   + '`', inline: true  },
-      { name: '📝  السبب  |  Reason',              value: '```' + reason + '```', inline: false },
-      { name: '🪪  وافق عليه  |  Approved by',    value: '**' + decidedBy + '**', inline: false },
-    )
+    .addFields(fields)
     .setFooter({ text: FOOTER + '  •  سجل القرارات' })
     .setTimestamp();
 }
