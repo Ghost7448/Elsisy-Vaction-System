@@ -96,7 +96,7 @@ export async function handleRejectModal(interaction) {
   if (isValidSnowflake(ownerId)) {
     try {
       const u = await guild.client.users.fetch(ownerId);
-      await u.send('❌ **تم رفض طلب أجازتك.**\n📝 السبب: ' + rejectionReason + '\n\n❌ **Your vacation request has been rejected.**\n📝 Reason: ' + rejectionReason);
+      await u.send({ embeds: [buildNoticeEmbed('❌ **تم رفض طلب أجازتك.**\n📝 السبب: ' + rejectionReason + '\n\n❌ **Your vacation request has been rejected.**\n📝 Reason: ' + rejectionReason)] });
       dmSent = true;
     } catch (err) { console.warn('[rejectModal] DM:', err.message); }
   }
