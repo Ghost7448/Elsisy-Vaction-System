@@ -71,7 +71,6 @@ export async function handleApprove(interaction) {
       }
       startDate = cairoTodayString();
       endDate = formatDuration(durationMinutes);
-      endAt = Date.now() + durationMinutes * 60000;
     } else {
       startDate = fieldValue(originalEmbed, 'تاريخ البداية') !== '—'
         ? fieldValue(originalEmbed, 'تاريخ البداية') : fieldValue(originalEmbed, 'Start Date');
@@ -103,6 +102,8 @@ export async function handleApprove(interaction) {
     if (ownerMember && !ownerMember.roles.cache.has(process.env.VACATION_ROLE_ID)) {
       await ownerMember.roles.add(process.env.VACATION_ROLE_ID).catch(err => console.error('[approve] assign role:', err.message));
     }
+
+    if (hourly) endAt = Date.now() + durationMinutes * 60000;
 
     const entry = {
       ownerId, name, badge, startDate, endDate,
