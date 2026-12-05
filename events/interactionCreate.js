@@ -9,7 +9,7 @@ import { handleReject } from '../handlers/reject.js';
 import { handleRejectModal } from '../handlers/rejectModal.js';
 import { handleExtendLeave } from '../handlers/extendLeave.js';
 import { handleExtendModal } from '../handlers/extendModal.js';
-import { handleCancelLeave } from '../handlers/cancelLeave.js';
+import { handleCancelLeave, handleCancelModal } from '../handlers/cancelLeave.js';
 import { buildLeaveModal, buildHourlyLeaveModal } from '../config/components.js';
 
 export const name = Events.InteractionCreate;
@@ -37,6 +37,7 @@ export async function execute(interaction, client) {
       if (interaction.customId === CUSTOM_IDS.HOURLY_LEAVE_MODAL) { await handleLeaveModal(interaction, 'hourly'); return; }
       if (interaction.customId.startsWith(CUSTOM_IDS.REJECT_MODAL+'_')) { await handleRejectModal(interaction); return; }
       if (interaction.customId.startsWith(CUSTOM_IDS.EXTEND_MODAL+'_')) { await handleExtendModal(interaction); return; }
+      if (interaction.customId.startsWith(CUSTOM_IDS.CANCEL_MODAL+'_')) { await handleCancelModal(interaction); return; }
       return;
     }
   } catch (err) {
