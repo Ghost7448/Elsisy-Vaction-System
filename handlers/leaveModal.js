@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 import { buildRequestEmbed, buildHourlyRequestEmbed } from '../config/embeds.js';
 import { buildActionButtons } from '../config/components.js';
 import { parseDate, parseDDMMYYYY, validateDateRange, parseHourlyDuration, formatDuration } from '../config/constants.js';
@@ -18,7 +19,7 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
       durationMinutes = parseHourlyDuration(rawDuration);
       if (!durationMinutes) {
         await interaction.editReply({
-          content: '❌ مدة الأجازة غير مفهومة أو خارج الحد المسموح. اكتب مدة من دقيقة إلى 23 ساعة. أمثلة: ساعة، ساعتين، ساعة ونص، 1:20، 1:30، 2.5، 3 ساعات، 4، 5، 10، 12، 23 ساعة، 90 دقيقة، 23:00.\n| Invalid duration. Use a duration from 1 minute to 23 hours.',
+          embeds: [buildNoticeEmbed('❌ مدة الأجازة غير مفهومة أو خارج الحد المسموح. اكتب مدة من دقيقة إلى 23 ساعة. أمثلة: ساعة، ساعتين، ساعة ونص، 1:20، 1:30، 2.5، 3 ساعات، 4، 5، 10، 12، 23 ساعة، 90 دقيقة، 23:00.\n| Invalid duration. Use a duration from 1 minute to 23 hours.')],
         }).catch(() => {});
         return;
       }
@@ -28,14 +29,14 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
       endDate = parseDate(interaction.fields.getTextInputValue('end_date').trim(), startDate);
       if (!parseDDMMYYYY(startDate) || !parseDDMMYYYY(endDate) || !validateDateRange(startDate, endDate)) {
         await interaction.editReply({
-          content: '❌ تاريخ البداية أو النهاية غير صالح، أو تاريخ الانتهاء قبل البداية. اكتب اليوم/الشهر فقط أو اليوم/الشهر/السنة. أمثلة: 20/1، 20-01، 20.01، 20 1، 20/01/2026، ٢٠/١، 20 يناير، Jan 20.\n| Invalid date or date range. Use DD/MM or DD/MM/YYYY.',
+          embeds: [buildNoticeEmbed('❌ تاريخ البداية أو النهاية غير صالح، أو تاريخ الانتهاء قبل البداية. اكتب اليوم/الشهر فقط أو اليوم/الشهر/السنة. أمثلة: 20/1، 20-01، 20.01، 20 1، 20/01/2026، ٢٠/١، 20 يناير، Jan 20.\n| Invalid date or date range. Use DD/MM or DD/MM/YYYY.')],
         }).catch(() => {});
         return;
       }
     }
   } catch (err) {
     console.error('[leaveModal] read fields:', err.message);
-    await interaction.editReply({ content: '❌ خطأ في قراءة البيانات. | Error reading form data.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ خطأ في قراءة البيانات. | Error reading form data.')]}).catch(() => {});
     return;
   }
 
@@ -43,7 +44,7 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
     console.error('[leaveModal] fetch REQUESTS_CHANNEL:', err.message); return null;
   });
   if (!requestsChannel) {
-    await interaction.editReply({ content: '❌ قناة الطلبات غير موجودة. | Requests channel not found.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ قناة الطلبات غير موجودة. | Requests channel not found.')]}).catch(() => {});
     return;
   }
 
@@ -58,16 +59,17 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
   try {
     const requestMsg = await requestsChannel.send({
       content: '📬 طلب أجازة جديد من <@' + user.id + '>',
+      allowedMentions: { users: [user.id] },
       embeds: [embed],
       components: [buildActionButtons()],
     });
     storePending(requestMsg.id, null);
     incSubmitted();
     await interaction.editReply({
-      content: '📨 تم إرسال طلب الأجازة وهو قيد المراجعة.\n⏳ Your leave request has been submitted and is under review.',
+      embeds: [buildNoticeEmbed('📨 تم إرسال طلب الأجازة وهو قيد المراجعة.\n⏳ Your leave request has been submitted and is under review.')],
     }).catch(() => {});
   } catch (err) {
     console.error('[leaveModal] send request:', err.message);
-    await interaction.editReply({ content: '❌ فشل إرسال الطلب. | Failed to send request.' }).catch(() => {});
+    await interaction.editReply({ embeds: [buildNoticeEmbed('❌ فشل إرسال الطلب. | Failed to send request.')]}).catch(() => {});
   }
 }
