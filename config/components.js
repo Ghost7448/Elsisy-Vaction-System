@@ -46,7 +46,7 @@ export function buildLeaveModal() {
   return new ModalBuilder().setCustomId(CUSTOM_IDS.LEAVE_MODAL)
     .setTitle('🩺 Daily Vacation | أجازة يومية')
     .addComponents(
-      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('badge_number').setLabel('Kick User').setStyle(TextInputStyle.Short).setPlaceholder('Example: KYN_Kareem').setRequired(true).setMaxLength(15)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('badge_number').setLabel('Kick User').setStyle(TextInputStyle.Short).setPlaceholder('Example: Kareem_T_1').setRequired(true).setMaxLength(15)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('name').setLabel('الاسم الكامل | Full Name').setStyle(TextInputStyle.Short).setPlaceholder('Example: Kareem Tarek').setRequired(true).setMinLength(2).setMaxLength(80)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('start_date').setLabel('تاريخ البداية | Start Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. 01/05/2026 or 01052026').setRequired(true).setMaxLength(20)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('end_date').setLabel('تاريخ الانتهاء | End Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. 10/05/2026 or 10052026').setRequired(true).setMaxLength(20)),
@@ -58,7 +58,7 @@ export function buildHourlyLeaveModal() {
   return new ModalBuilder().setCustomId(CUSTOM_IDS.HOURLY_LEAVE_MODAL)
     .setTitle('⏱️ Hourly Vacation | أجازة بالساعات')
     .addComponents(
-      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('badge_number').setLabel('Kick User').setStyle(TextInputStyle.Short).setPlaceholder('Example: KYN_Kareem').setRequired(true).setMaxLength(15)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('badge_number').setLabel('Kick User').setStyle(TextInputStyle.Short).setPlaceholder('Example: Kareem_T_1').setRequired(true).setMaxLength(15)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('duration').setLabel('Vacation Duration | مدة الأجازة').setStyle(TextInputStyle.Short).setPlaceholder('ساعة، ساعتين، 1:30، 2.5، 3، 5، 10، 12، 23 ساعة، 23:00...').setRequired(true).setMaxLength(40)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('reason').setLabel('Reason for Leave | سبب الأجازة').setStyle(TextInputStyle.Paragraph).setPlaceholder('اكتب سبب طلب الأجازة / Describe the reason').setRequired(true).setMaxLength(600))
     );
