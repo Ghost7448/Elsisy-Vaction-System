@@ -2,7 +2,9 @@ import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // Opens the leave type selector.
 import { buildLeaveTypeButtons } from '../config/components.js';
 import { getWeeklyVacationStatus } from '../config/vacationStore.js';
+import { isSuperAdmin } from '../config/constants.js';
 export async function replyWeeklyLimitIfReached(interaction) {
+  if (isSuperAdmin(interaction.user.id)) return false;
   const status = getWeeklyVacationStatus(interaction.user.id);
   if (status.allowed) return false;
 
