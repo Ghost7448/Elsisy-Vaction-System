@@ -1,3 +1,4 @@
+import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // ============================================================
 //  handlers/extendLeave.js
 //  Visible to everyone. Only owner or approver can USE it.
@@ -12,7 +13,7 @@ export async function handleExtendLeave(interaction) {
   const embed   = message.embeds[0];
   if (embed?.fields?.some(f => f.name.includes('Vacation Duration'))) {
     await interaction.reply({
-      content: '⚠️ لا يمكن تمديد الأجازة بالساعات من خلال نظام التمديد اليومي. | Hourly vacations cannot be extended using the daily extension form.',
+      embeds: [buildNoticeEmbed('⚠️ لا يمكن تمديد الأجازة بالساعات من خلال نظام التمديد اليومي. | Hourly vacations cannot be extended using the daily extension form.')],
       flags: 64,
     }).catch(() => {});
     return;
@@ -24,7 +25,7 @@ export async function handleExtendLeave(interaction) {
 
   if (!isOwner && !isOfficer) {
     await interaction.reply({
-      content: '❌ You are not allowed to manage this vacation.',
+      embeds: [buildNoticeEmbed('❌ You are not allowed to manage this vacation.')],
       flags: 64,
     }).catch(() => {});
     return;
