@@ -1,137 +1,159 @@
 // ============================================================
-//  handlers/approve.js
-//  SECURITY FIXES:
-//  - Race condition: in-progress set prevents double approval
-//  - Status check uses parsed STATUS constant (not string match)
-//  - ownerId validated as snowflake before use
-//  - date range validated before scheduling reminder
-//  - channel fetches cached via guild.channels.cache.get first
+// handlers/approve.js – approve daily and hourly vacations
 // ============================================================
-
 import { applyApproved, buildApprovedLog } from '../config/embeds.js';
-import { buildApprovedActionButtons }        from '../config/components.js';
-import { isApprover, extractUserId, fieldValue, isValidSnowflake, validateDateRange } from '../config/constants.js';
-import { popPending }                        from '../config/pendingMap.js';
-import { scheduleReminder }                  from '../config/reminderMap.js';
-import { addVacation, incApproved }          from '../config/vacationStore.js';
+import { buildApprovedActionButtons } from '../config/components.js';
+import {
+  isApprover, extractUserId, fieldValue, isValidSnowflake,
+  validateDateRange, parseHourlyDuration, formatDuration, cairoTodayString,
+} from '../config/constants.js';
+import { popPending } from '../config/pendingMap.js';
+import { scheduleReminder, scheduleHourlyReminder } from '../config/reminderMap.js';
+import { addVacation, incApproved, getVacation } from '../config/vacationStore.js';
 import { getLogsChannel } from '../config/logger.js';
 
-/** In-progress set prevents race-condition double approval */
 const inProgress = new Set();
 
 export async function handleApprove(interaction) {
   const { member, message, guild } = interaction;
-
-  // ── Permission check (before defer — can still reply) ────────
   if (!isApprover(member)) {
-    await interaction.reply({ content: '🚫 **ليس لديك صلاحية للموافقة.**\n|  Not authorized.', flags: 64 }).catch(() => {});
+    await interaction.reply({ content: '🚫 ليس لديك صلاحية للموافقة. | Not authorized.', flags: 64 }).catch(() => {});
     return;
   }
-
   const originalEmbed = message.embeds[0];
   if (!originalEmbed) {
     await interaction.reply({ content: '❌ Embed not found.', flags: 64 }).catch(() => {});
     return;
   }
-
-  // ── Already-decided guard (status field) ─────────────────────
   const statusField = originalEmbed.fields?.find(f => f.name.includes('الحالة') || f.name.includes('Status'));
   if (statusField && !statusField.value.includes('Pending') && !statusField.value.includes('قيد')) {
-    await interaction.reply({ content: '⚠️ هذا الطلب تمت معالجته بالفعل.  |  Already processed.', flags: 64 }).catch(() => {});
+    await interaction.reply({ content: '⚠️ هذا الطلب تمت معالجته بالفعل. | Already processed.', flags: 64 }).catch(() => {});
     return;
   }
-
-  // ── Race condition guard ──────────────────────────────────────
   if (inProgress.has(message.id)) {
-    await interaction.reply({ content: '⏳ جاري المعالجة...  |  Already being processed.', flags: 64 }).catch(() => {});
+    await interaction.reply({ content: '⏳ جاري المعالجة... | Already being processed.', flags: 64 }).catch(() => {});
     return;
   }
   inProgress.add(message.id);
+  try { await interaction.deferUpdate(); }
+  catch (err) { inProgress.delete(message.id); console.error('[approve] deferUpdate:', err.message); return; }
 
   try {
-    await interaction.deferUpdate();
-  } catch (err) {
-    inProgress.delete(message.id);
-    console.error('[approve] deferUpdate:', err.message);
-    return;
-  }
+    const officerTag = '<@' + member.user.id + '>';
+    const ownerId = extractUserId(originalEmbed);
+    if (!isValidSnowflake(ownerId)) {
+      await interaction.followUp({ content: '❌ Could not identify request owner. Contact admin.', flags: 64 }).catch(() => {});
+      return;
+    }
+    const hourly = originalEmbed.fields?.some(f => f.name.includes('Vacation Duration'));
+    const name = fieldValue(originalEmbed, 'الاسم') !== '—'
+      ? fieldValue(originalEmbed, 'الاسم')
+      : (fieldValue(originalEmbed, 'Name') !== '—' ? fieldValue(originalEmbed, 'Name') : fieldValue(originalEmbed, 'Kick User'));
+    const badge = fieldValue(originalEmbed, 'Kick User') !== '—'
+      ? fieldValue(originalEmbed, 'Kick User')
+      : (fieldValue(originalEmbed, 'الرقم الوظيفي') || fieldValue(originalEmbed, 'Badge Number'));
+    const reason = fieldValue(originalEmbed, 'سبب الأجازة') !== '—'
+      ? fieldValue(originalEmbed, 'سبب الأجازة')
+      : fieldValue(originalEmbed, 'Reason');
 
-  const officerTag = '<@' + member.user.id + '>';
-  const ownerId    = extractUserId(originalEmbed);
-  const startDate  = fieldValue(originalEmbed, 'تاريخ البداية')   || fieldValue(originalEmbed, 'Start Date');
-  const endDate    = fieldValue(originalEmbed, 'تاريخ الانتهاء')  || fieldValue(originalEmbed, 'End Date');
-  const name       = fieldValue(originalEmbed, 'الاسم')            || fieldValue(originalEmbed, 'Name');
-  const badge      = fieldValue(originalEmbed, 'الرقم الوظيفي')   || fieldValue(originalEmbed, 'Badge Number');
-  const reason     = fieldValue(originalEmbed, 'سبب الأجازة')     || fieldValue(originalEmbed, 'Reason');
+    if (getVacation(ownerId)) {
+      await interaction.followUp({ content: '⚠️ العضو لديه أجازة نشطة بالفعل. ألغِ الأجازة الحالية أولاً. | This member already has an active vacation.', flags: 64 }).catch(() => {});
+      return;
+    }
 
-  // ── Validate ownerId is a real snowflake ──────────────────────
-  if (!isValidSnowflake(ownerId)) {
-    console.error('[approve] Could not extract valid ownerId from embed footer. Message: ' + message.id);
-    inProgress.delete(message.id);
-    await interaction.followUp({ content: '❌ Could not identify request owner. Contact admin.', flags: 64 }).catch(() => {});
-    return;
-  }
+    let startDate, endDate, durationMinutes = null, endAt = null;
+    if (hourly) {
+      const rawDuration = fieldValue(originalEmbed, 'Vacation Duration');
+      durationMinutes = parseHourlyDuration(rawDuration);
+      if (!durationMinutes) {
+        await interaction.followUp({ content: '❌ مدة الأجازة الموجودة في الطلب غير صالحة؛ لم يتم اعتماد الطلب.', flags: 64 }).catch(() => {});
+        return;
+      }
+      startDate = cairoTodayString();
+      endDate = formatDuration(durationMinutes);
+      endAt = Date.now() + durationMinutes * 60000;
+    } else {
+      startDate = fieldValue(originalEmbed, 'تاريخ البداية') !== '—'
+        ? fieldValue(originalEmbed, 'تاريخ البداية') : fieldValue(originalEmbed, 'Start Date');
+      endDate = fieldValue(originalEmbed, 'تاريخ الانتهاء') !== '—'
+        ? fieldValue(originalEmbed, 'تاريخ الانتهاء') : fieldValue(originalEmbed, 'End Date');
+      if (!validateDateRange(startDate, endDate)) {
+        await interaction.followUp({ content: '❌ نطاق التواريخ غير صالح؛ لم يتم اعتماد الطلب.', flags: 64 }).catch(() => {});
+        return;
+      }
+    }
 
-  // ── Update request embed ──────────────────────────────────────
-  try {
     await message.edit({
-      embeds:     [applyApproved(originalEmbed, officerTag)],
+      embeds: [applyApproved(originalEmbed, officerTag)],
       components: [buildApprovedActionButtons()],
     });
-  } catch (err) { console.error('[approve] edit embed:', err.message); }
 
-  // ── Delete pending "under review" message ─────────────────────
-  const submitMsgId = popPending(message.id);
-  if (submitMsgId) {
-    try {
-      const ch  = await guild.channels.fetch(process.env.SUBMIT_CHANNEL_ID);
-      const msg = await ch.messages.fetch(submitMsgId);
-      await msg.delete();
-    } catch (err) { console.warn('[approve] delete pending:', err.message); }
-  }
-
-  // ── Assign vacation role ──────────────────────────────────────
-  try {
-    const ownerMember = await guild.members.fetch(ownerId);
-    // Prevent duplicate role assignment
-    if (!ownerMember.roles.cache.has(process.env.VACATION_ROLE_ID)) {
-      await ownerMember.roles.add(process.env.VACATION_ROLE_ID);
-      console.log('[approve] Role assigned to ' + ownerMember.user.tag);
-    } else {
-      console.log('[approve] Role already present on ' + ownerMember.user.tag + ', skipping.');
+    const submitMsgId = popPending(message.id);
+    if (submitMsgId) {
+      try {
+        const ch = await guild.channels.fetch(process.env.SUBMIT_CHANNEL_ID);
+        const msg = await ch.messages.fetch(submitMsgId);
+        await msg.delete();
+      } catch (err) { console.warn('[approve] delete pending:', err.message); }
     }
-  } catch (err) { console.error('[approve] assign role:', err.message); }
 
-  // ── Track in vacation store ───────────────────────────────────
-  addVacation({ ownerId, name, badge, startDate, endDate, requestMsgId: message.id, requestChannelId: message.channel.id, guildId: guild.id });
-  incApproved();
+    const ownerMember = await guild.members.fetch(ownerId).catch(err => {
+      console.error('[approve] fetch member:', err.message); return null;
+    });
+    if (ownerMember && !ownerMember.roles.cache.has(process.env.VACATION_ROLE_ID)) {
+      await ownerMember.roles.add(process.env.VACATION_ROLE_ID).catch(err => console.error('[approve] assign role:', err.message));
+    }
 
-  // ── Schedule reminders (only if dates are valid range) ────────
-  if (validateDateRange(startDate, endDate)) {
-    scheduleReminder({ requestMsgId: message.id, ownerId, startDateStr: startDate, endDateStr: endDate, client: guild.client, guildId: guild.id, requestChannelId: message.channel.id });
-  } else {
-    console.warn('[approve] Invalid date range — skipping reminder. start=' + startDate + ' end=' + endDate);
+    const entry = {
+      ownerId, name, badge, startDate, endDate,
+      leaveType: hourly ? 'hourly' : 'daily',
+      ...(hourly ? { durationMinutes, endAt } : {}),
+      requestMsgId: message.id, requestChannelId: message.channel.id, guildId: guild.id,
+    };
+    addVacation(entry);
+    incApproved();
+
+    if (hourly) {
+      scheduleHourlyReminder({
+        requestMsgId: message.id, ownerId, endAt,
+        client: guild.client, guildId: guild.id, requestChannelId: message.channel.id,
+      });
+    } else {
+      scheduleReminder({
+        requestMsgId: message.id, ownerId, startDateStr: startDate, endDateStr: endDate,
+        client: guild.client, guildId: guild.id, requestChannelId: message.channel.id,
+      });
+    }
+
+    let dmSent = false;
+    try {
+      const u = await guild.client.users.fetch(ownerId);
+      if (hourly) {
+        await u.send('✅ تمت الموافقة على أجازتك بالساعات!\n⏱️ المدة: ' + formatDuration(durationMinutes) +
+          '\n⏰ بدأ حساب المدة من وقت الموافقة وتنتهي تلقائياً.\n\nYour hourly vacation is approved for ' + formatDuration(durationMinutes) + '.');
+      } else {
+        await u.send('✅ تمت الموافقة على طلب أجازتك!\n📅 من ' + startDate + ' إلى ' + endDate +
+          '\n\nYour vacation request has been approved!\nFrom ' + startDate + ' to ' + endDate);
+      }
+      dmSent = true;
+    } catch (err) { console.warn('[approve] DM:', err.message); }
+
+    await interaction.followUp({
+      content: '✅ تمت الموافقة.\n👤 <@' + ownerId + '>\n' +
+        (hourly ? '⏱️ ' + formatDuration(durationMinutes) : '📅 ' + startDate + ' ← ' + endDate) +
+        '\n' + (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
+      flags: 64,
+    }).catch(() => {});
+
+    try {
+      const logsCh = await getLogsChannel(guild.client);
+      await logsCh.send({ embeds: [buildApprovedLog({
+        name, startDate: hourly ? 'وقت الموافقة' : startDate,
+        endDate: hourly ? formatDuration(durationMinutes) : endDate,
+        reason, decidedBy: officerTag,
+      })] });
+    } catch (err) { console.error('[approve] logs:', err.message); }
+  } finally {
+    inProgress.delete(message.id);
   }
-
-  // ── DM owner with full approval details ──────────────────────
-  let dmSent = false;
-  try {
-    const u = await guild.client.users.fetch(ownerId);
-    await u.send('✅ **تمت الموافقة على طلب أجازتك!**\n📅 من ' + startDate + ' إلى ' + endDate + '\n\n✅ **Your vacation request has been approved!**\n📅 From ' + startDate + ' to ' + endDate);
-    dmSent = true;
-  } catch (err) { console.warn('[approve] DM:', err.message); }
-
-  // ── Ephemeral confirmation to officer ─────────────────────────
-  await interaction.followUp({
-    content: '✅ **تمت الموافقة.**\n👤 <@' + ownerId + '>\n📅 ' + startDate + ' ← ' + endDate + '\n' + (dmSent ? '✉️ DM sent.' : '⚠️ DM not sent (closed).'),
-    flags: 64,
-  }).catch(() => {});
-
-  // ── Log ───────────────────────────────────────────────────────
-  try {
-    const logsCh = await getLogsChannel(guild.client);
-    await logsCh.send({ embeds: [buildApprovedLog({ name, startDate, endDate, reason, decidedBy: officerTag })] });
-  } catch (err) { console.error('[approve] logs:', err.message); }
-
-  inProgress.delete(message.id);
 }
