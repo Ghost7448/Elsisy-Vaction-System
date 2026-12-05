@@ -137,6 +137,7 @@ async function fireReminder({ ownerId, endDateStr, client, requestChannelId }) {
     const ch = await client.channels.fetch(requestChannelId || process.env.REQUESTS_CHANNEL_ID);
     if (ch?.isTextBased()) await ch.send({ content: '<@' + ownerId + '>', allowedMentions: { users: [ownerId] }, embeds: [buildNoticeEmbed('⏰ **الأجازة قاربت على الانتهاء  |  Vacation ending soon**\n📅 ' + endDateStr)] });
   } catch (err) { console.warn('[reminder] channel notification:', err.message); }
+}
 
 export async function fireVacationEnd({ ownerId, client, requestMsgId, guildId, requestChannelId, panelMsgId, panelChannelId }) {
   console.log('[expiry] Vacation expired for ' + ownerId);
