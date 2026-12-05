@@ -59,7 +59,7 @@ export function buildHourlyLeaveModal() {
     .setTitle('⏱️ Hourly Vacation | أجازة بالساعات')
     .addComponents(
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('badge_number').setLabel('Kick User').setStyle(TextInputStyle.Short).setPlaceholder('Example: KYN_Kareem').setRequired(true).setMaxLength(15)),
-      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('duration').setLabel('Vacation Duration | مدة الأجازة').setStyle(TextInputStyle.Short).setPlaceholder('ساعة، ساعتين، 1:30، 2.5، 3 ساعات...').setRequired(true).setMaxLength(40)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('duration').setLabel('Vacation Duration | مدة الأجازة').setStyle(TextInputStyle.Short).setPlaceholder('ساعة، ساعتين، 1:30، 2.5، 3، 5، 10، 12، 23 ساعة، 23:00...').setRequired(true).setMaxLength(40)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('reason').setLabel('Reason for Leave | سبب الأجازة').setStyle(TextInputStyle.Paragraph).setPlaceholder('اكتب سبب طلب الأجازة / Describe the reason').setRequired(true).setMaxLength(600))
     );
 }
