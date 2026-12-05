@@ -171,13 +171,19 @@ export function parseDate(raw, referenceDate = null) {
   } else {
     const nums = clean.match(/\d+/g) || [];
     if (nums.length === 2) {
-      [day, month] = nums.map(Number);
+      const first = Number(nums[0]), second = Number(nums[1]);
+      if (second > 12 && first >= 1 && first <= 12) { month = first; day = second; }
+      else { day = first; month = second; }
     } else if (nums.length === 3) {
-      [day, month, year] = nums.map(Number);
+      const values = nums.map(Number);
+      if (values[0] > 31) { year = values[0]; month = values[1]; day = values[2]; }
+      else if (values[0] <= 12 && values[1] > 12) { month = values[0]; day = values[1]; year = values[2]; }
+      else { [day, month, year] = values; }
     } else if (nums.length === 1) {
       const digits = nums[0];
       if (digits.length === 4) { day = Number(digits.slice(0, 2)); month = Number(digits.slice(2, 4)); }
       else if (digits.length === 6) { day = Number(digits.slice(0, 2)); month = Number(digits.slice(2, 4)); year = Number('20' + digits.slice(4)); }
+      else if (digits.length === 8 && Number(digits.slice(0, 4)) >= 2000) { year = Number(digits.slice(0, 4)); month = Number(digits.slice(4, 6)); day = Number(digits.slice(6, 8)); }
       else if (digits.length === 8) { day = Number(digits.slice(0, 2)); month = Number(digits.slice(2, 4)); year = Number(digits.slice(4)); }
       else return original;
     } else return original;
