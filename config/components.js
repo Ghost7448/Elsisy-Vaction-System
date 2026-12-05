@@ -48,8 +48,8 @@ export function buildLeaveModal() {
     .addComponents(
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('badge_number').setLabel('Kick User').setStyle(TextInputStyle.Short).setPlaceholder('Example: Kareem_T_1').setRequired(true).setMaxLength(15)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('name').setLabel('الاسم الكامل | Full Name').setStyle(TextInputStyle.Short).setPlaceholder('Example: Kareem Tarek').setRequired(true).setMinLength(2).setMaxLength(80)),
-      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('start_date').setLabel('تاريخ البداية | Start Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. 01/05/2026 or 01052026').setRequired(true).setMaxLength(20)),
-      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('end_date').setLabel('تاريخ الانتهاء | End Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. 10/05/2026 or 10052026').setRequired(true).setMaxLength(20)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('start_date').setLabel('تاريخ البداية | Start Date').setStyle(TextInputStyle.Short).setPlaceholder('20/1, 20-01, 20.01, 20 1, 20/01/2026, ٢٠/١, 20 يناير').setRequired(true).setMaxLength(20)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('end_date').setLabel('تاريخ الانتهاء | End Date').setStyle(TextInputStyle.Short).setPlaceholder('25/1, 25-01, 25.01, 25 1, 25/01/2026, ٢٥/١, 25 يناير').setRequired(true).setMaxLength(20)),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('reason').setLabel('سبب الأجازة | Reason for Leave').setStyle(TextInputStyle.Paragraph).setPlaceholder('اكتب سبب طلب الأجازة / Describe the reason').setRequired(true).setMaxLength(600))
     );
 }
