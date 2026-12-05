@@ -146,11 +146,13 @@ export async function handleApprove(interaction) {
     try {
       const u = await guild.client.users.fetch(ownerId);
       if (hourly) {
-        await u.send({ embeds: [buildNoticeEmbed('✅ تمت الموافقة على أجازتك بالساعات!\n⏱️ المدة: ' + formatDuration(durationMinutes) +
-          '\n⏰ بدأ حساب المدة من وقت الموافقة وتنتهي تلقائياً.\n\nYour hourly vacation is approved for ' + formatDuration(durationMinutes) + '.'')] });
+        const dmText = '✅ تمت الموافقة على أجازتك بالساعات!\n⏱️ المدة: ' + formatDuration(durationMinutes) +
+          '\n⏰ بدأ حساب المدة من وقت الموافقة وتنتهي تلقائياً.\n\nYour hourly vacation is approved for ' + formatDuration(durationMinutes) + '.';
+        await u.send({ embeds: [buildNoticeEmbed(dmText)] });
       } else {
-        await u.send({ embeds: [buildNoticeEmbed('✅ تمت الموافقة على طلب أجازتك!\n📅 من ' + startDate + ' إلى ' + endDate +
-          '\n\nYour vacation request has been approved!\nFrom ' + startDate + ' to ' + endDate')] });
+        const dmText = '✅ تمت الموافقة على طلب أجازتك!\n📅 من ' + startDate + ' إلى ' + endDate +
+          '\n\nYour vacation request has been approved!\nFrom ' + startDate + ' to ' + endDate;
+        await u.send({ embeds: [buildNoticeEmbed(dmText)] });
       }
       dmSent = true;
     } catch (err) { console.warn('[approve] DM:', err.message); }
