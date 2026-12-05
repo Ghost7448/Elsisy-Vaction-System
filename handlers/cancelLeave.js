@@ -103,7 +103,7 @@ export async function handleCancelLeave(interaction) {
   if (member.user.id !== ownerId) {
     try {
       const u = await guild.client.users.fetch(ownerId);
-      await u.send('🚫 **تم إلغاء أجازتك من قِبَل الإدارة.**\n\n🚫 **Your vacation has been cancelled by an officer.**');
+      await u.send({ embeds: [buildNoticeEmbed('🚫 **تم إلغاء أجازتك من قِبَل الإدارة.**\n\n🚫 **Your vacation has been cancelled by an officer.**')] });
     } catch (err) { console.warn('[cancelLeave] DM:', err.message); }
   }
 
