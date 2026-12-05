@@ -4,7 +4,7 @@
 
 import { getAllVacations } from './vacationStore.js';
 import { scheduleReminder, fireVacationEnd } from './reminderMap.js';
-import { cairoEndOfDay, parseDDMMYYYY, isValidSnowflake } from './constants.js';
+import { cairoEndOfDay, parseDDMMYYYY, isValidSnowflake } from './constants.js';\nimport { scheduleHourlyReminder } from './reminderMap.js';
 
 export async function recoverReminders(client) {
   const vacations = getAllVacations();
