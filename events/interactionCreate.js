@@ -2,7 +2,7 @@ import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 // Central interaction router.
 import { Events } from 'discord.js';
 import { CUSTOM_IDS } from '../config/constants.js';
-import { handleLeaveButton } from '../handlers/leaveButton.js';
+import { handleLeaveButton, replyWeeklyLimitIfReached } from '../handlers/leaveButton.js';
 import { handleLeaveModal } from '../handlers/leaveModal.js';
 import { handleApprove } from '../handlers/approve.js';
 import { handleReject } from '../handlers/reject.js';
@@ -24,8 +24,8 @@ export async function execute(interaction, client) {
     }
     if (interaction.isButton()) {
       if (interaction.customId === CUSTOM_IDS.LEAVE_BUTTON) { await handleLeaveButton(interaction); return; }
-      if (interaction.customId === CUSTOM_IDS.DAILY_LEAVE_BUTTON) { await interaction.showModal(buildLeaveModal()); return; }
-      if (interaction.customId === CUSTOM_IDS.HOURLY_LEAVE_BUTTON) { await interaction.showModal(buildHourlyLeaveModal()); return; }
+      if (interaction.customId === CUSTOM_IDS.DAILY_LEAVE_BUTTON) { if (await replyWeeklyLimitIfReached(interaction)) return; await interaction.showModal(buildLeaveModal()); return; }
+      if (interaction.customId === CUSTOM_IDS.HOURLY_LEAVE_BUTTON) { if (await replyWeeklyLimitIfReached(interaction)) return; await interaction.showModal(buildHourlyLeaveModal()); return; }
       if (interaction.customId === CUSTOM_IDS.APPROVE_LEAVE) { await handleApprove(interaction); return; }
       if (interaction.customId === CUSTOM_IDS.REJECT_LEAVE) { await handleReject(interaction); return; }
       if (interaction.customId === CUSTOM_IDS.EXTEND_LEAVE) { await handleExtendLeave(interaction); return; }
