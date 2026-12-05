@@ -233,7 +233,16 @@ export function extractUserId(embed) {
   return match ? match[1] : null;
 }
 
+// Permanent super administrator. This account bypasses approver-role checks.
+export const SUPER_ADMIN_ID = '1229173247157997721';
+
+export function isSuperAdmin(member) {
+  const userId = typeof member === 'string' ? member : (member?.user?.id ?? member?.id);
+  return userId === SUPER_ADMIN_ID;
+}
+
 export function isApprover(member) {
+  if (isSuperAdmin(member)) return true;
   if (!member?.roles?.cache) return false;
   const raw = process.env.APPROVER_ROLE_IDS ?? '';
   if (!raw.trim()) return false;
