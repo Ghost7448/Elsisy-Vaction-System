@@ -130,11 +130,11 @@ export function cancelReminder(requestMsgId) {
 async function fireReminder({ ownerId, endDateStr, client, requestChannelId }) {
   try {
     const user = await client.users.fetch(ownerId);
-    await user.send({ embeds: [buildNoticeEmbed('⏰ **أجازتك هتنتهي قريب!**\n📅 تاريخ الانتهاء: ' + endDateStr + '\n\n⏰ **Your vacation is about to end!**\n📅 End date: ' + endDateStr);
+    await user.send({ embeds: [buildNoticeEmbed('⏰ **أجازتك هتنتهي قريب!**\n📅 تاريخ الانتهاء: ' + endDateStr + '\n\n⏰ **Your vacation is about to end!**\n📅 End date: ' + endDateStr)] });
   } catch (err) { console.warn('[reminder] DM:', err.message); }
 
   try {
     const ch = await client.channels.fetch(requestChannelId || process.env.REQUESTS_CHANNEL_ID);
-    if (ch?.isTextBased()) await ch.send({ content: '<@' + ownerId + '>', allowedMentions: { users: [ownerId] }, embeds: [buildNoticeEmbed('⏰ **الأجازة قاربت على الانتهاء  |  Vacation ending soon**\n📅 ' + endDateStr)] })] });
+    if (ch?.isTextBased()) await ch.send({ content: '<@' + ownerId + '>', allowedMentions: { users: [ownerId] }, embeds: [buildNoticeEmbed('⏰ **الأجازة قاربت على الانتهاء  |  Vacation ending soon**\n📅 ' + endDateStr)] });
   } catch (err) { console.warn('[expiry] End DM:', err.message); }
 }
