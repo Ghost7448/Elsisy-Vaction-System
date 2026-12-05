@@ -167,4 +167,3 @@ export async function fireVacationEnd({ ownerId, client, requestMsgId, guildId, 
     await user.send({ embeds: [buildNoticeEmbed('🔔 **انتهت أجازتك. يرجى العودة للعمل.**\\n\\n🔔 **Your vacation has ended. Please return to duty.**')] });
   } catch (err) { console.warn('[expiry] End DM:', err.message); }
 }
-}
