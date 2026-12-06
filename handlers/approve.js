@@ -47,6 +47,17 @@ export async function handleApprove(interaction) {
       return;
     }
 
+    // Members currently holding the vacation role cannot approve anyone else's request.
+    const vacationRoleId = process.env.VACATION_ROLE_ID;
+    if (vacationRoleId && member?.roles?.cache?.has(vacationRoleId)) {
+      await interaction.followUp({
+        embeds: [buildNoticeEmbed('🚫 مينفعش توافق على أجازة حد تاني وإنت معاك رتبة الأجازة. لازم تشيل رتبة الأجازة الأول.
+You cannot approve another member\'s vacation while you have the vacation role.')],
+        flags: 64,
+      }).catch(() => {});
+      return;
+    }
+
     // A requester must never approve their own vacation, even if they have
     // an approver role.
     if (interaction.user.id === ownerId && !isSuperAdmin(interaction.user.id)) {
