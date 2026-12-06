@@ -51,8 +51,7 @@ export async function handleApprove(interaction) {
     const vacationRoleId = process.env.VACATION_ROLE_ID;
     if (vacationRoleId && member?.roles?.cache?.has(vacationRoleId)) {
       await interaction.followUp({
-        embeds: [buildNoticeEmbed('🚫 مينفعش توافق على أجازة حد تاني وإنت معاك رتبة الأجازة. لازم تشيل رتبة الأجازة الأول.
-You cannot approve another member\'s vacation while you have the vacation role.')],
+        embeds: [buildNoticeEmbed('🚫 مينفعش توافق على أجازة حد تاني وإنت معاك رتبة الأجازة. لازم تشيل رتبة الأجازة الأول.\\nYou cannot approve another member\'s vacation while you have the vacation role.')],
         flags: 64,
       }).catch(() => {});
       return;
