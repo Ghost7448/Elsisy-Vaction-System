@@ -10,7 +10,7 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
   catch (err) { console.error('[leaveModal] defer:', err.message); return; }
 
   const { user, guild } = interaction;
-  let badge, name = '', startDate = '', endDate = '', durationMinutes = 0, reason;
+  let badge, startDate = '', endDate = '', durationMinutes = 0, reason;
   try {
     badge = interaction.fields.getTextInputValue('badge_number').trim();
     reason = interaction.fields.getTextInputValue('reason').trim();
@@ -24,8 +24,6 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
         return;
       }
     } else {
-      name = interaction.fields.getTextInputValue('name').trim();
-
       // Daily vacation starts on the Cairo calendar date when the request is submitted.
       startDate = cairoTodayString();
       endDate = parseDate(interaction.fields.getTextInputValue('end_date').trim(), startDate);
@@ -57,7 +55,7 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
   };
   const embed = leaveType === 'hourly'
     ? buildHourlyRequestEmbed({ ...common, durationMinutes, durationText: formatDuration(durationMinutes) })
-    : buildRequestEmbed({ ...common, name, startDate, endDate });
+    : buildRequestEmbed({ ...common, startDate, endDate });
 
   try {
     const requestMsg = await requestsChannel.send({
