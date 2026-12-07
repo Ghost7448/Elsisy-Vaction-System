@@ -39,14 +39,13 @@ export function buildPanelEmbed() {
 }
 
 // ─── Leave request embed ──────────────────────────────────────
-export function buildRequestEmbed({ badge, name, startDate, endDate, reason, submittedBy, userId, avatarUrl }) {
+export function buildRequestEmbed({ badge, startDate, endDate, reason, submittedBy, userId, avatarUrl }) {
   return new EmbedBuilder()
     .setTitle('<:Elsisy:1576678829416513788>  طلب أجازة جديد  |  New Leave Request')
     .setColor(COLORS.PENDING)
     .setThumbnail(avatarUrl)
     .addFields(
       { name: '<:Kick:1529200674783629433> Kick User  ',   value: '```' + badge     + '```', inline: true  },
-      { name: '👤  الاسم  |  Name',                    value: '```' + name      + '```', inline: true  },
       { name: '🗓️  تاريخ البداية  |  Start Date',      value: '```' + startDate + '```', inline: true  },
       { name: '🗓️  تاريخ الانتهاء  |  End Date',       value: '```' + endDate   + '```', inline: true  },
       { name: '📝  سبب الأجازة  |  Reason',            value: '```' + reason    + '```', inline: false },
