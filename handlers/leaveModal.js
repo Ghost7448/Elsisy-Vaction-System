@@ -1,7 +1,7 @@
 import { buildNoticeEmbed } from '../config/noticeEmbed.js';
 import { buildRequestEmbed, buildHourlyRequestEmbed } from '../config/embeds.js';
 import { buildActionButtons } from '../config/components.js';
-import { parseDate, parseDDMMYYYY, validateDateRange, parseHourlyDuration, formatDuration } from '../config/constants.js';
+import { parseDate, parseDDMMYYYY, validateDateRange, parseHourlyDuration, formatDuration, cairoTodayString } from '../config/constants.js';
 import { storePending } from '../config/pendingMap.js';
 import { incSubmitted } from '../config/vacationStore.js';
 
@@ -19,17 +19,20 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
       durationMinutes = parseHourlyDuration(rawDuration);
       if (!durationMinutes) {
         await interaction.editReply({
-          embeds: [buildNoticeEmbed('❌ مدة الأجازة غير مفهومة أو خارج الحد المسموح. اكتب مدة من دقيقة إلى 23 ساعة. أمثلة: ساعة، ساعتين، ساعة ونص، 1:20، 1:30، 2.5، 3 ساعات، 4، 5، 10، 12، 23 ساعة، 90 دقيقة، 23:00.\n| Invalid duration. Use a duration from 1 minute to 23 hours.')],
+          embeds: [buildNoticeEmbed('❌ مدة الأجازة غير مفهومة أو خارج الحد المسموح. اكتب مدة من دقيقة إلى 23 ساعة. أمثلة: ساعة، ساعتين، ساعة ونص، 1:20، 1:30، 2.5، 3 ساعات، 4، 5، 10، 12، 23 ساعة، 90 دقيقة، 23:00.\\n| Invalid duration. Use a duration from 1 minute to 23 hours.')],
         }).catch(() => {});
         return;
       }
     } else {
       name = interaction.fields.getTextInputValue('name').trim();
-      startDate = parseDate(interaction.fields.getTextInputValue('start_date').trim());
+
+      // Daily vacation starts on the Cairo calendar date when the request is submitted.
+      startDate = cairoTodayString();
       endDate = parseDate(interaction.fields.getTextInputValue('end_date').trim(), startDate);
+
       if (!parseDDMMYYYY(startDate) || !parseDDMMYYYY(endDate) || !validateDateRange(startDate, endDate)) {
         await interaction.editReply({
-          embeds: [buildNoticeEmbed('❌ تاريخ البداية أو النهاية غير صالح، أو تاريخ الانتهاء قبل البداية. اكتب اليوم/الشهر فقط أو اليوم/الشهر/السنة. أمثلة: 20/1، 20-01، 20.01، 20 1، 20/01/2026، ٢٠/١، 20 يناير، Jan 20.\n| Invalid date or date range. Use DD/MM or DD/MM/YYYY.')],
+          embeds: [buildNoticeEmbed('❌ تاريخ الانتهاء غير صالح أو أقدم من تاريخ تقديم الطلب. اكتب اليوم/الشهر فقط أو اليوم/الشهر/السنة. أمثلة: 20/1، 20-01، 20.01، 20 1، 20/01/2026، ٢٠/١، 20 يناير، Jan 20.\\n| Invalid end date. Use DD/MM or DD/MM/YYYY, and it cannot be before the submission date.')],
         }).catch(() => {});
         return;
       }
@@ -66,7 +69,7 @@ export async function handleLeaveModal(interaction, leaveType = 'daily') {
     storePending(requestMsg.id, null);
     incSubmitted();
     await interaction.editReply({
-      embeds: [buildNoticeEmbed('📨 تم إرسال طلب الأجازة وهو قيد المراجعة.\n⏳ Your leave request has been submitted and is under review.')],
+      embeds: [buildNoticeEmbed('📨 تم إرسال طلب الأجازة وهو قيد المراجعة.\\n⏳ Your leave request has been submitted and is under review.')],
     }).catch(() => {});
   } catch (err) {
     console.error('[leaveModal] send request:', err.message);
